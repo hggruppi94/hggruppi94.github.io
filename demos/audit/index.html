@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Audit Checklist — Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0a0f1a; --bg-card:#111827; --bg-input:#0d1422; --text:#e2e8f0; --text-muted:#94a3b8;
+    --accent:#3b82f6; --accent-glow:rgba(59,130,246,.15); --green:#22c55e; --red:#ef4444; --orange:#f59e0b; --border:#1e293b;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); line-height:1.5; font-size:14px; }
+  .wrap { max-width:900px; margin:0 auto; padding:24px 16px 60px; }
+  header.top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:20px; }
+  .back { font-size:13px; text-decoration:none; color:var(--text-muted); }
+  .back:hover { color:var(--accent); }
+  .badge { display:inline-block; background:var(--accent-glow); border:1px solid rgba(59,130,246,.3); color:var(--accent); padding:4px 12px; border-radius:20px; font-size:12px; font-weight:600; }
+  h1 { font-size:30px; font-weight:800; line-height:1.15; margin:10px 0 6px; }
+  .sub { color:var(--text-muted); max-width:680px; margin-bottom:24px; }
+  h2 { font-size:17px; font-weight:700; margin-bottom:12px; }
+  .card { background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:20px; }
+  .meta { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  label.f { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--text-muted); font-weight:500; }
+  input, select, textarea { background:var(--bg-input); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:8px 10px; font:inherit; width:100%; }
+  input:focus, select:focus, textarea:focus { outline:2px solid var(--accent); outline-offset:-1px; }
+  .progress { display:flex; align-items:center; gap:12px; margin-bottom:16px; }
+  .progress .track { flex:1; height:8px; background:var(--bg-input); border-radius:4px; overflow:hidden; }
+  .progress .fill { height:100%; background:var(--accent); transition:width .2s; }
+  .progress span { font-size:12px; color:var(--text-muted); white-space:nowrap; }
+  .section-title { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--text-muted); font-weight:700; margin:18px 0 8px; }
+  .item { border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:8px; background:var(--bg-input); }
+  .item.fail { border-color:rgba(239,68,68,.5); }
+  .item.pass { border-color:rgba(34,197,94,.35); }
+  .item-top { display:flex; justify-content:space-between; gap:12px; align-items:center; }
+  .q { font-weight:500; }
+  .choices { display:flex; gap:6px; flex-shrink:0; }
+  .choices button { font:inherit; font-size:12px; font-weight:700; padding:6px 12px; border-radius:6px; border:1px solid var(--border); background:transparent; color:var(--text-muted); cursor:pointer; min-width:52px; }
+  .choices button:hover { border-color:var(--text-muted); color:var(--text); }
+  .choices button[aria-pressed="true"].p { background:var(--green); border-color:var(--green); color:#04130a; }
+  .choices button[aria-pressed="true"].f { background:var(--red); border-color:var(--red); color:#fff; }
+  .choices button[aria-pressed="true"].na { background:var(--text-muted); border-color:var(--text-muted); color:#0a0f1a; }
+  .fix { display:none; grid-template-columns:2fr 1fr 1fr; gap:8px; margin-top:10px; }
+  .item.fail .fix { display:grid; }
+  .score { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:20px; }
+  .kpi { background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:14px 16px; }
+  .kpi .l { font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.04em; font-weight:600; }
+  .kpi .v { font-size:24px; font-weight:800; margin-top:2px; font-variant-numeric:tabular-nums; }
+  .pos { color:var(--green); } .neg { color:var(--red); } .mid { color:var(--orange); }
+  .btns { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+  button.b { font:inherit; font-weight:600; font-size:13px; border-radius:7px; padding:9px 16px; cursor:pointer; border:1px solid var(--border); background:transparent; color:var(--text); }
+  button.b:hover { border-color:var(--accent); color:var(--accent); }
+  button.b.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.b.primary:hover { opacity:.9; color:#fff; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--text-muted); font-weight:600; padding:8px; border-bottom:1px solid var(--border); }
+  td { padding:8px; border-bottom:1px solid var(--border); vertical-align:top; }
+  .tbl-wrap { overflow-x:auto; }
+  .muted { color:var(--text-muted); font-size:12px; }
+  .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--green); color:#04130a; font-weight:700; padding:10px 18px; border-radius:8px; opacity:0; transition:opacity .25s; pointer-events:none; }
+  .toast.show { opacity:1; }
+  .cta { text-align:center; padding:28px 16px; border:1px dashed var(--border); border-radius:12px; margin-top:10px; }
+  .cta p { color:var(--text-muted); margin:6px 0 14px; }
+  .cta a { background:var(--accent); color:#fff; text-decoration:none; padding:11px 24px; border-radius:8px; font-weight:700; display:inline-block; }
+  @media (max-width:700px) {
+    .meta, .score { grid-template-columns:1fr 1fr; }
+    .item-top { flex-direction:column; align-items:flex-start; }
+    .fix { grid-template-columns:1fr; }
+    h1 { font-size:24px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="back" href="../../">← Back to Hayden Gruppi Automation</a>
+    <span class="badge">Live demo · saved in your browser only</span>
+  </header>
+
+  <h1>Audit Checklist</h1>
+  <p class="sub">Replaces the clipboard, the paper form and the spreadsheet someone retypes it into. Walk the floor, tap Pass or Fail, and every failed item becomes a tracked fix with an owner and a due date.</p>
+
+  <section class="card">
+    <div class="meta">
+      <label class="f">Checklist<select id="tpl"></select></label>
+      <label class="f">Area<input id="area" placeholder="e.g. Dock 3"></label>
+      <label class="f">Auditor<input id="auditor" placeholder="Your name"></label>
+    </div>
+  </section>
+
+  <div class="score">
+    <div class="kpi"><div class="l">Score</div><div class="v" id="sScore">—</div></div>
+    <div class="kpi"><div class="l">Passed</div><div class="v pos" id="sPass">0</div></div>
+    <div class="kpi"><div class="l">Failed</div><div class="v neg" id="sFail">0</div></div>
+    <div class="kpi"><div class="l">Not answered</div><div class="v" id="sLeft">0</div></div>
+  </div>
+
+  <section class="card">
+    <div class="progress"><div class="track"><div class="fill" id="bar"></div></div><span id="barTxt"></span></div>
+    <div id="items"></div>
+    <div class="btns">
+      <button class="b primary" id="submit">Submit audit</button>
+      <button class="b" id="reset">Start over</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Open fixes</h2>
+    <p class="muted" style="margin-bottom:10px">Every failed item from submitted audits, until someone marks it done.</p>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Issue</th><th>Area</th><th>Owner</th><th>Due</th><th></th></tr></thead>
+      <tbody id="fixes"></tbody>
+    </table></div>
+  </section>
+
+  <section class="card">
+    <h2>Past audits</h2>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Date</th><th>Checklist</th><th>Area</th><th>Auditor</th><th>Score</th></tr></thead>
+      <tbody id="past"></tbody>
+    </table></div>
+    <div class="btns"><button class="b" id="csv">Download all audits (CSV)</button></div>
+  </section>
+
+  <div class="cta">
+    <strong style="font-size:18px">Still auditing on paper or in a spreadsheet?</strong>
+    <p>I can build your checklists into a tool like this, with reports your managers can actually use.</p>
+    <a href="../../#contact">Find something to automate</a>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const TEMPLATES = {
+  'Warehouse 5S': {
+    'Sort': ['Only needed items are at workstations', 'Unused equipment is tagged or removed', 'No personal items in work areas'],
+    'Set in order': ['Locations are labelled and match the system', 'Tools are stored in marked spots', 'Aisles and walkways are clearly marked'],
+    'Shine & standardise': ['Floors are free of debris and spills', 'Equipment is clean and in working order', 'Standard work is posted and current']
+  },
+  'Dock safety': {
+    'Equipment': ['Dock locks or wheel chocks are in use', 'Dock plates are in good condition', 'Forklift pre-shift check is complete'],
+    'Area': ['Dock edges are marked and clear', 'Lighting works in every trailer in use', 'Fire extinguishers are accessible and inspected'],
+    'People': ['Everyone is wearing required PPE', 'Pedestrian lanes are respected']
+  },
+  'Inventory accuracy': {
+    'Locations': ['Spot-check 10 locations: counts match the system', 'No product sitting in unassigned locations', 'Damaged product is moved to the damage area'],
+    'Process': ['Receiving paperwork matches what arrived', 'Cycle counts for this week are complete', 'Adjustments are approved and documented']
+  }
+};
+const KEY = 'auditDemo.v1';
+let store = load();
+let cur = fresh(Object.keys(TEMPLATES)[0]);
+
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.audits) return s; } catch (e) {}
+  return { audits:[], fixes:[] };
+}
+function persist() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+function fresh(tpl) { return { tpl, answers:{}, fix:{} }; }
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const questions = () => Object.entries(TEMPLATES[cur.tpl]).flatMap(([sec, qs]) => qs.map((q, i) => ({ id:`${sec}|${i}`, sec, q })));
+
+function renderItems() {
+  let html = '', last = '';
+  for (const it of questions()) {
+    if (it.sec !== last) { html += `<div class="section-title">${esc(it.sec)}</div>`; last = it.sec; }
+    const a = cur.answers[it.id], f = cur.fix[it.id] || {};
+    html += `<div class="item ${a || ''}" data-id="${esc(it.id)}">
+      <div class="item-top"><span class="q">${esc(it.q)}</span>
+        <div class="choices" role="group" aria-label="${esc(it.q)}">
+          <button class="p" data-a="pass" aria-pressed="${a === 'pass'}">Pass</button>
+          <button class="f" data-a="fail" aria-pressed="${a === 'fail'}">Fail</button>
+          <button class="na" data-a="na" aria-pressed="${a === 'na'}">N/A</button>
+        </div></div>
+      <div class="fix">
+        <input data-fx="note" placeholder="What's wrong and what needs to happen?" value="${esc(f.note)}" aria-label="Issue note">
+        <input data-fx="owner" placeholder="Owner" value="${esc(f.owner)}" aria-label="Owner">
+        <input data-fx="due" type="date" value="${esc(f.due)}" aria-label="Due date">
+      </div></div>`;
+  }
+  $('items').innerHTML = html;
+  renderScore();
+}
+
+function tally() {
+  const qs = questions(), vals = qs.map(q => cur.answers[q.id]);
+  const pass = vals.filter(v => v === 'pass').length, fail = vals.filter(v => v === 'fail').length, na = vals.filter(v => v === 'na').length;
+  return { total:qs.length, pass, fail, na, left:qs.length - pass - fail - na, score: pass + fail ? Math.round(pass / (pass + fail) * 100) : null };
+}
+function renderScore() {
+  const t = tally(), done = t.total - t.left;
+  $('sScore').textContent = t.score === null ? '—' : t.score + '%';
+  $('sScore').className = 'v ' + (t.score === null ? '' : t.score >= 90 ? 'pos' : t.score >= 75 ? 'mid' : 'neg');
+  $('sPass').textContent = t.pass; $('sFail').textContent = t.fail; $('sLeft').textContent = t.left;
+  $('bar').style.width = (done / t.total * 100) + '%';
+  $('barTxt').textContent = `${done} of ${t.total} checked`;
+}
+
+function renderStore() {
+  const open = store.fixes.filter(f => !f.done);
+  $('fixes').innerHTML = open.length ? open.map(f => `<tr><td>${esc(f.q)}${f.note ? `<div class="muted">${esc(f.note)}</div>` : ''}</td>
+    <td>${esc(f.area)}</td><td>${esc(f.owner) || '<span class="muted">Unassigned</span>'}</td><td>${esc(f.due) || '—'}</td>
+    <td><button class="b" data-done="${f.id}">Mark done</button></td></tr>`).join('')
+    : '<tr><td colspan="5" class="muted">No open fixes.</td></tr>';
+  $('past').innerHTML = store.audits.length ? store.audits.slice().reverse().map(a => `<tr><td>${esc(a.when)}</td><td>${esc(a.tpl)}</td><td>${esc(a.area)}</td><td>${esc(a.auditor)}</td>
+    <td class="${a.score >= 90 ? 'pos' : a.score >= 75 ? 'mid' : 'neg'}">${a.score === null ? '—' : a.score + '%'}</td></tr>`).join('')
+    : '<tr><td colspan="5" class="muted">No audits submitted yet.</td></tr>';
+}
+
+function toast(msg, bad) { const t = $('toast'); t.textContent = msg; t.style.background = bad ? 'var(--red)' : 'var(--green)'; t.style.color = bad ? '#fff' : '#04130a'; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2000); }
+
+$('tpl').innerHTML = Object.keys(TEMPLATES).map(k => `<option>${esc(k)}</option>`).join('');
+$('tpl').onchange = e => { cur = fresh(e.target.value); renderItems(); };
+$('items').addEventListener('click', e => {
+  const a = e.target.dataset.a; if (!a) return;
+  const id = e.target.closest('.item').dataset.id;
+  cur.answers[id] = cur.answers[id] === a ? undefined : a;
+  const el = e.target.closest('.item');
+  el.className = 'item ' + (cur.answers[id] || '');
+  el.querySelectorAll('.choices button').forEach(b => b.setAttribute('aria-pressed', b.dataset.a === cur.answers[id]));
+  renderScore();
+});
+$('items').addEventListener('input', e => {
+  const k = e.target.dataset.fx; if (!k) return;
+  const id = e.target.closest('.item').dataset.id;
+  (cur.fix[id] ||= {})[k] = e.target.value;
+});
+$('submit').onclick = () => {
+  const t = tally();
+  if (t.left) return toast(`${t.left} item${t.left > 1 ? 's' : ''} still need an answer`, true);
+  const area = $('area').value.trim() || 'Unspecified area';
+  const when = new Date().toLocaleString([], { dateStyle:'medium', timeStyle:'short' });
+  store.audits.push({ when, tpl:cur.tpl, area, auditor:$('auditor').value.trim(), score:t.score, pass:t.pass, fail:t.fail });
+  for (const q of questions()) if (cur.answers[q.id] === 'fail') {
+    const f = cur.fix[q.id] || {};
+    store.fixes.push({ id:Date.now() + Math.random(), q:q.q, area, note:f.note || '', owner:f.owner || '', due:f.due || '', done:false });
+  }
+  persist(); renderStore();
+  cur = fresh(cur.tpl); renderItems();
+  toast(t.fail ? `Audit saved. ${t.fail} fix${t.fail > 1 ? 'es' : ''} added.` : 'Audit saved. Clean pass!');
+};
+$('reset').onclick = () => { cur = fresh(cur.tpl); renderItems(); };
+$('fixes').addEventListener('click', e => {
+  const id = e.target.dataset.done; if (!id) return;
+  const f = store.fixes.find(x => String(x.id) === id); if (f) f.done = true;
+  persist(); renderStore();
+});
+$('csv').onclick = () => {
+  const rows = [['Date', 'Checklist', 'Area', 'Auditor', 'Score %', 'Passed', 'Failed'], ...store.audits.map(a => [a.when, a.tpl, a.area, a.auditor, a.score ?? '', a.pass, a.fail])];
+  const blob = new Blob([rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')], { type:'text/csv' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'audits.csv'; a.click();
+};
+
+renderItems(); renderStore();
+</script>
+</body>
+</html>

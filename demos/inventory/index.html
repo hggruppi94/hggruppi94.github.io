@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inventory Balancer — Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0a0f1a; --bg-card:#111827; --bg-input:#0d1422; --text:#e2e8f0; --text-muted:#94a3b8;
+    --accent:#3b82f6; --accent-glow:rgba(59,130,246,.15); --green:#22c55e; --red:#ef4444; --orange:#f59e0b; --border:#1e293b;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); line-height:1.5; font-size:14px; }
+  a { color:var(--accent); }
+  .wrap { max-width:1100px; margin:0 auto; padding:24px 16px 60px; }
+  header.top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:20px; }
+  .back { font-size:13px; text-decoration:none; color:var(--text-muted); }
+  .back:hover { color:var(--accent); }
+  .badge { display:inline-block; background:var(--accent-glow); border:1px solid rgba(59,130,246,.3); color:var(--accent); padding:4px 12px; border-radius:20px; font-size:12px; font-weight:600; }
+  h1 { font-size:30px; font-weight:800; line-height:1.15; margin:10px 0 6px; }
+  .sub { color:var(--text-muted); max-width:700px; }
+  .compare { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:20px 0 28px; }
+  .compare div { background:var(--bg-card); border:1px solid var(--border); border-radius:10px; padding:14px 16px; font-size:13px; }
+  .compare b { display:block; font-size:12px; text-transform:uppercase; letter-spacing:.05em; margin-bottom:4px; }
+  .compare .old b { color:var(--red); } .compare .new b { color:var(--green); }
+  .compare span { color:var(--text-muted); }
+  h2 { font-size:17px; font-weight:700; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+  h2 .n { background:var(--accent); color:#fff; width:22px; height:22px; border-radius:50%; font-size:12px; display:inline-flex; align-items:center; justify-content:center; }
+  .card { background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:20px; }
+  .settings { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+  label.f { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--text-muted); font-weight:500; }
+  input { background:var(--bg-input); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:8px 10px; font:inherit; width:100%; }
+  input:focus { outline:2px solid var(--accent); outline-offset:-1px; }
+  input.in { background:rgba(245,158,11,.08); border-color:rgba(245,158,11,.35); }
+  .tbl-wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--text-muted); font-weight:600; padding:8px; border-bottom:1px solid var(--border); white-space:nowrap; }
+  td { padding:6px 8px; border-bottom:1px solid var(--border); white-space:nowrap; }
+  td input { min-width:70px; padding:6px 8px; }
+  td.name input { min-width:120px; }
+  .num { text-align:right; font-variant-numeric:tabular-nums; }
+  .pos { color:var(--green); } .neg { color:var(--red); }
+  .rx { display:inline-block; padding:3px 8px; border-radius:4px; font-size:11px; font-weight:700; }
+  .rx.add { background:rgba(239,68,68,.15); color:var(--red); }
+  .rx.remove { background:rgba(34,197,94,.15); color:var(--green); }
+  .rx.ok { background:rgba(148,163,184,.15); color:var(--text-muted); }
+  .row-btns { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+  button { font:inherit; font-weight:600; font-size:13px; border-radius:7px; padding:8px 14px; cursor:pointer; border:1px solid var(--border); background:transparent; color:var(--text); }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.primary:hover { opacity:.9; color:#fff; }
+  button.x { border:none; color:var(--text-muted); padding:4px 8px; }
+  button.x:hover { color:var(--red); }
+  .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:20px; }
+  .kpi { background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:14px 16px; }
+  .kpi .l { font-size:11px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.04em; font-weight:600; }
+  .kpi .v { font-size:24px; font-weight:800; margin-top:2px; font-variant-numeric:tabular-nums; }
+  .kpi .h { font-size:12px; color:var(--text-muted); }
+  .bars { display:flex; flex-direction:column; gap:8px; margin-top:6px; }
+  .bar-row { display:grid; grid-template-columns:120px 1fr 90px; gap:10px; align-items:center; font-size:12px; }
+  .bar-track { position:relative; height:18px; background:var(--bg-input); border-radius:4px; }
+  .bar-track .mid { position:absolute; left:50%; top:-3px; bottom:-3px; width:1px; background:var(--text-muted); opacity:.5; }
+  .bar-fill { position:absolute; top:0; bottom:0; border-radius:3px; }
+  .moves { list-style:none; display:flex; flex-direction:column; gap:8px; }
+  .moves li { background:var(--bg-input); border:1px solid var(--border); border-left:3px solid var(--accent); border-radius:8px; padding:10px 12px; display:flex; gap:10px; align-items:baseline; }
+  .moves li.warn { border-left-color:var(--red); }
+  .moves li.good { border-left-color:var(--green); }
+  .moves .step { font-weight:800; color:var(--accent); min-width:18px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  .muted { color:var(--text-muted); font-size:12px; }
+  .note { font-size:12px; color:var(--text-muted); margin-top:10px; }
+  .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--green); color:#04130a; font-weight:700; padding:10px 18px; border-radius:8px; opacity:0; transition:opacity .25s; pointer-events:none; }
+  .toast.show { opacity:1; }
+  .cta { text-align:center; padding:28px 16px; border:1px dashed var(--border); border-radius:12px; margin-top:10px; }
+  .cta p { color:var(--text-muted); margin:6px 0 14px; }
+  .cta a.btn { background:var(--accent); color:#fff; text-decoration:none; padding:11px 24px; border-radius:8px; font-weight:700; display:inline-block; }
+  @media (max-width:800px) {
+    .settings, .kpis { grid-template-columns:1fr 1fr; }
+    .grid2, .compare { grid-template-columns:1fr; }
+    h1 { font-size:24px; }
+    .bar-row { grid-template-columns:90px 1fr 70px; }
+  }
+  @media print { .row-btns, .cta, header.top a, button { display:none !important; } body { background:#fff; color:#000; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="back" href="../../">← Back to Hayden Gruppi Automation</a>
+    <span class="badge">Live demo · sample data</span>
+  </header>
+
+  <h1>Inventory Balancer</h1>
+  <p class="sub">A spreadsheet process turned into a simple tool. Enter what each zone has on hand and how many people are working there. It works out what each zone needs for the shift and tells the team exactly what to move.</p>
+
+  <div class="compare">
+    <div class="old"><b>Before: the spreadsheet</b><span>Counts typed into 6 tabs, formulas that break when someone sorts a column, history saved by copy and paste special, and the lead still has to work out where to send pallets.</span></div>
+    <div class="new"><b>After: this tool</b><span>One screen for input. Needs, surplus and a step-by-step move list update as you type. History is saved with one click. Works on a phone on the floor.</span></div>
+  </div>
+
+  <section class="card">
+    <h2><span class="n">1</span> Shift settings</h2>
+    <div class="settings">
+      <label class="f">Units per worker per hour<input class="in" type="number" min="0" id="rate"></label>
+      <label class="f">Units per container<input class="in" type="number" min="1" id="upc"></label>
+      <label class="f">Shift length (hours)<input class="in" type="number" min="0" step="0.5" id="hours"></label>
+      <label class="f">Containers per pallet<input class="in" type="number" min="1" id="cpp"></label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">2</span> Count by zone</h2>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th>Zone</th><th>Workers</th><th>Loose containers</th><th>Full pallets</th><th>Damaged / unusable</th>
+          <th class="num">Usable</th><th class="num">Needed</th><th class="num">Hours covered</th><th class="num">Surplus / deficit</th><th>Action</th><th></th>
+        </tr></thead>
+        <tbody id="zones"></tbody>
+      </table>
+    </div>
+    <div class="row-btns">
+      <button id="addZone">+ Add zone</button>
+      <button id="sample">Load sample data</button>
+      <button id="clear">Clear counts</button>
+    </div>
+    <p class="note">Yellow fields are inputs. Set Workers to 0 for a staging or overflow zone; its stock is used to cover other zones first.</p>
+  </section>
+
+  <div class="kpis">
+    <div class="kpi"><div class="l">Usable on hand</div><div class="v" id="kUsable">0</div><div class="h" id="kUsableH"></div></div>
+    <div class="kpi"><div class="l">Needed this shift</div><div class="v" id="kNeed">0</div><div class="h" id="kNeedH"></div></div>
+    <div class="kpi"><div class="l">Site balance</div><div class="v" id="kBal">0</div><div class="h" id="kBalH"></div></div>
+    <div class="kpi"><div class="l">Pallet moves</div><div class="v" id="kMoves">0</div><div class="h">to balance the floor</div></div>
+  </div>
+
+  <div class="grid2">
+    <section class="card">
+      <h2><span class="n">3</span> Move list for the team</h2>
+      <ol class="moves" id="moves"></ol>
+      <div class="row-btns"><button id="print">Print / save as PDF</button></div>
+    </section>
+    <section class="card">
+      <h2>Balance by zone</h2>
+      <div class="bars" id="bars"></div>
+      <p class="note">Bars right of the centre line have extra stock, left of it are short. Scale: largest gap.</p>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2><span class="n">4</span> History</h2>
+    <p class="muted" style="margin-bottom:10px">Save today's numbers in one click. No copy and paste special, no overwriting yesterday.</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Saved</th><th class="num">Usable</th><th class="num">Needed</th><th class="num">Balance</th><th class="num">Moves</th><th></th></tr></thead>
+        <tbody id="hist"></tbody>
+      </table>
+    </div>
+    <div class="row-btns">
+      <button class="primary" id="snap">Save today's snapshot</button>
+      <button id="csv">Download history (CSV)</button>
+    </div>
+  </section>
+
+  <div class="cta">
+    <strong style="font-size:18px">Does your team run something like this in Excel?</strong>
+    <p>I can turn it into a tool like this one, built around how your operation actually works.</p>
+    <a class="btn" href="../../#contact">Find something to automate</a>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY = 'invBalancerDemo.v1';
+const SAMPLE = {
+  settings:{ rate:300, upc:8, hours:10, cpp:60 },
+  zones:[
+    { name:'Staging', workers:0,  loose:120, pallets:40, bad:85 },
+    { name:'Zone A',  workers:18, loose:480, pallets:133, bad:60 },
+    { name:'Zone B',  workers:22, loose:350, pallets:97,  bad:40 },
+    { name:'Zone C',  workers:20, loose:210, pallets:90,  bad:95 },
+    { name:'Zone D',  workers:12, loose:300, pallets:81,  bad:30 }
+  ],
+  history:[]
+};
+let state = load();
+
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.zones) return s; } catch (e) {}
+  return structuredClone(SAMPLE);
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+const $ = id => document.getElementById(id);
+const fmt = n => Math.round(n).toLocaleString();
+const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function calc() {
+  const s = state.settings, cpp = Math.max(1, num(s.cpp));
+  const zones = state.zones.map(z => {
+    const usable = Math.max(0, num(z.loose) + num(z.pallets) * cpp - num(z.bad));
+    const perHr = num(z.workers) * num(s.rate) / Math.max(1, num(s.upc));
+    const need = perHr * num(s.hours);
+    return { ...z, usable, perHr, need, diff: usable - need, hrs: perHr ? usable / perHr : null };
+  });
+  const usable = zones.reduce((a, z) => a + z.usable, 0);
+  const need = zones.reduce((a, z) => a + z.need, 0);
+  return { zones, usable, need, bal: usable - need, cpp, moves: plan(zones, cpp) };
+}
+
+// Match zones with extra stock to zones that are short, in whole pallets.
+// Zones with no workers (staging) give their stock first.
+function plan(zones, cpp) {
+  const givers = zones.filter(z => z.diff >= cpp)
+    .map(z => ({ name:z.name, left:Math.floor(z.diff / cpp), staging:!z.perHr }))
+    .sort((a, b) => (b.staging - a.staging) || (b.left - a.left));
+  const takers = zones.filter(z => z.diff < 0)
+    .map(z => ({ name:z.name, short:Math.ceil(-z.diff / cpp) }))
+    .sort((a, b) => b.short - a.short);
+  const moves = [];
+  for (const t of takers) {
+    for (const g of givers) {
+      if (!t.short) break;
+      const n = Math.min(t.short, g.left);
+      if (n > 0) { moves.push({ type:'move', from:g.name, to:t.name, pallets:n }); g.left -= n; t.short -= n; }
+    }
+    if (t.short) moves.push({ type:'bring', to:t.name, pallets:t.short });
+  }
+  return moves;
+}
+
+function renderZones() {
+  $('zones').innerHTML = state.zones.map((z, i) => `
+    <tr data-i="${i}">
+      <td class="name"><input data-k="name" value="${esc(z.name)}" aria-label="Zone name"></td>
+      <td><input class="in" type="number" min="0" data-k="workers" value="${z.workers}" aria-label="Workers in ${esc(z.name)}"></td>
+      <td><input class="in" type="number" min="0" data-k="loose" value="${z.loose}" aria-label="Loose containers in ${esc(z.name)}"></td>
+      <td><input class="in" type="number" min="0" data-k="pallets" value="${z.pallets}" aria-label="Full pallets in ${esc(z.name)}"></td>
+      <td><input class="in" type="number" min="0" data-k="bad" value="${z.bad}" aria-label="Unusable containers in ${esc(z.name)}"></td>
+      <td class="num" data-o="usable"></td><td class="num" data-o="need"></td><td class="num" data-o="hrs"></td>
+      <td class="num" data-o="diff"></td><td data-o="rx"></td>
+      <td><button class="x" data-del="${i}" aria-label="Remove ${esc(z.name)}">✕</button></td>
+    </tr>`).join('');
+}
+
+function renderOutputs() {
+  const r = calc(), cpp = r.cpp;
+  r.zones.forEach((z, i) => {
+    const row = $('zones').children[i]; if (!row) return;
+    const o = k => row.querySelector(`[data-o="${k}"]`);
+    o('usable').textContent = fmt(z.usable);
+    o('need').textContent = z.perHr ? fmt(z.need) : '—';
+    o('hrs').textContent = z.hrs === null ? '—' : z.hrs.toFixed(1) + ' h';
+    o('diff').innerHTML = z.perHr ? `<span class="${z.diff >= 0 ? 'pos' : 'neg'}">${z.diff >= 0 ? '+' : ''}${fmt(z.diff)}</span>` : '—';
+    const p = Math.floor(Math.abs(z.diff) / cpp);
+    o('rx').innerHTML = !z.perHr ? `<span class="rx remove">SEND OUT ${Math.floor(z.usable / cpp)}</span>`
+      : z.diff < 0 ? `<span class="rx add">ADD ${Math.ceil(-z.diff / cpp)}</span>`
+      : p > 0 ? `<span class="rx remove">REMOVE ${p}</span>` : `<span class="rx ok">ON TARGET</span>`;
+  });
+
+  $('kUsable').textContent = fmt(r.usable);
+  $('kUsableH').textContent = `${fmt(r.usable / cpp)} pallets equivalent`;
+  $('kNeed').textContent = fmt(r.need);
+  $('kNeedH').textContent = `${state.settings.hours || 0} h shift`;
+  $('kBal').textContent = (r.bal >= 0 ? '+' : '') + fmt(r.bal);
+  $('kBal').className = 'v ' + (r.bal >= 0 ? 'pos' : 'neg');
+  $('kBalH').textContent = r.bal >= 0 ? 'enough on site; just redistribute' : `short ${Math.ceil(-r.bal / cpp)} pallets site-wide`;
+  const moveCount = r.moves.reduce((a, m) => a + m.pallets, 0);
+  $('kMoves').textContent = moveCount;
+
+  const ml = r.moves.map((m, i) => m.type === 'move'
+    ? `<li><span class="step">${i + 1}</span><span>Move <b>${m.pallets} pallet${m.pallets > 1 ? 's' : ''}</b> from <b>${esc(m.from)}</b> to <b>${esc(m.to)}</b></span></li>`
+    : `<li class="warn"><span class="step">${i + 1}</span><span>Bring in <b>${m.pallets} pallet${m.pallets > 1 ? 's' : ''}</b> for <b>${esc(m.to)}</b>. Not enough extra stock on site.</span></li>`);
+  $('moves').innerHTML = ml.length ? ml.join('') : '<li class="good"><span class="step">✓</span><span>Every zone is covered for the shift. Nothing to move.</span></li>';
+
+  const worked = r.zones.filter(z => z.perHr);
+  const max = Math.max(1, ...worked.map(z => Math.abs(z.diff)));
+  $('bars').innerHTML = worked.map(z => {
+    const w = Math.min(50, Math.abs(z.diff) / max * 50);
+    const pos = z.diff >= 0;
+    return `<div class="bar-row"><span>${esc(z.name)}</span>
+      <div class="bar-track"><div class="mid"></div><div class="bar-fill" style="${pos ? 'left:50%' : `left:${50 - w}%`};width:${w}%;background:var(--${pos ? 'green' : 'red'})"></div></div>
+      <span class="num ${pos ? 'pos' : 'neg'}">${pos ? '+' : ''}${fmt(z.diff)}</span></div>`;
+  }).join('') || '<p class="muted">Add workers to a zone to see its balance.</p>';
+  return r;
+}
+
+function renderHistory() {
+  const h = state.history;
+  $('hist').innerHTML = h.length ? h.slice().reverse().map((e, ri) => {
+    const i = h.length - 1 - ri;
+    return `<tr><td>${esc(e.when)}</td><td class="num">${fmt(e.usable)}</td><td class="num">${fmt(e.need)}</td>
+      <td class="num ${e.bal >= 0 ? 'pos' : 'neg'}">${e.bal >= 0 ? '+' : ''}${fmt(e.bal)}</td><td class="num">${e.moves}</td>
+      <td><button class="x" data-hdel="${i}" aria-label="Delete snapshot">✕</button></td></tr>`;
+  }).join('') : '<tr><td colspan="6" class="muted">No snapshots yet.</td></tr>';
+}
+
+function renderSettings() { for (const k of ['rate', 'upc', 'hours', 'cpp']) $(k).value = state.settings[k]; }
+function renderAll() { renderSettings(); renderZones(); renderOutputs(); renderHistory(); }
+
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 1800); }
+
+for (const k of ['rate', 'upc', 'hours', 'cpp']) $(k).addEventListener('input', e => { state.settings[k] = num(e.target.value); save(); renderOutputs(); });
+$('zones').addEventListener('input', e => {
+  const k = e.target.dataset.k, i = e.target.closest('tr')?.dataset.i; if (!k || i === undefined) return;
+  state.zones[i][k] = k === 'name' ? e.target.value : num(e.target.value);
+  save(); renderOutputs();
+});
+$('zones').addEventListener('click', e => {
+  const i = e.target.dataset.del; if (i === undefined) return;
+  state.zones.splice(+i, 1); save(); renderZones(); renderOutputs();
+});
+$('addZone').onclick = () => { state.zones.push({ name:`Zone ${String.fromCharCode(65 + state.zones.length)}`, workers:0, loose:0, pallets:0, bad:0 }); save(); renderZones(); renderOutputs(); };
+$('sample').onclick = () => { const h = state.history; state = structuredClone(SAMPLE); state.history = h; save(); renderAll(); toast('Sample data loaded'); };
+$('clear').onclick = () => { state.zones.forEach(z => { z.loose = 0; z.pallets = 0; z.bad = 0; }); save(); renderZones(); renderOutputs(); toast('Counts cleared, zones and staffing kept'); };
+$('print').onclick = () => window.print();
+$('snap').onclick = () => {
+  const r = calc();
+  state.history.push({ when:new Date().toLocaleString([], { dateStyle:'medium', timeStyle:'short' }), usable:r.usable, need:r.need, bal:r.bal, moves:r.moves.reduce((a, m) => a + m.pallets, 0) });
+  save(); renderHistory(); toast('Snapshot saved');
+};
+$('hist').addEventListener('click', e => { const i = e.target.dataset.hdel; if (i === undefined) return; state.history.splice(+i, 1); save(); renderHistory(); });
+$('csv').onclick = () => {
+  const rows = [['Saved', 'Usable', 'Needed', 'Balance', 'Pallet moves'], ...state.history.map(e => [e.when, Math.round(e.usable), Math.round(e.need), Math.round(e.bal), e.moves])];
+  const blob = new Blob([rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')], { type:'text/csv' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'inventory-history.csv'; a.click();
+};
+
+renderAll();
+</script>
+</body>
+</html>
