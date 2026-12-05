@@ -31,6 +31,9 @@
   .card.soon:hover{transform:none;box-shadow:0 8px 24px rgba(120,90,150,.10);}
   .tag{position:absolute;top:16px;right:16px;font-size:11px;font-weight:600;padding:4px 9px;border-radius:20px;}
   .tag.ready{background:rgba(127,194,194,.18);color:#3f8c8c;}
+  .tag.new{background:#eef1ff;color:#14123a;}
+  .card.rooms{grid-column:1/-1;background:radial-gradient(120% 140% at 80% 0%,#2c2768,#14123a 70%);color:#eef1ff;min-height:190px;}
+  .card.rooms p{color:#a9b2e0;max-width:46ch;}
   .tag.soon{background:rgba(185,140,214,.16);color:#8a5fb0;}
   footer{text-align:center;color:var(--ink-soft);font-size:12px;padding-bottom:30px;}
   #fsBtn{position:absolute;top:14px;right:16px;background:rgba(255,255,255,.6);border:none;border-radius:50%;
@@ -55,11 +58,18 @@
   </header>
 
   <div class="grid">
+    <a class="card rooms" href="rooms/index.html" target="_top" rel="noopener">
+      <span class="tag new">New</span>
+      <span class="emoji">🌌</span>
+      <h2>Sensory Rooms</h2>
+      <p>Six full-screen calming rooms for a TV or projector: lagoon, aurora, rain, bubble tubes, light strands and moon tide. Play by touch, controller or camera.</p>
+    </a>
+
     <a class="card" href="index.html" target="_top" rel="noopener">
       <span class="tag ready">Ready</span>
       <span class="emoji">🐱</span>
       <h2>Petable Kitty</h2>
-      <p>Brush, comb, and bathe a fluffy cat with reactive fur, purrs, and a color-mixing station.</p>
+      <p>Brush, comb, bathe, feed and play yarn with a fluffy cat. Leave it alone and it naps. Includes a color-mixing station.</p>
     </a>
 
     <a class="card" href="bubbles.html" target="_top" rel="noopener">

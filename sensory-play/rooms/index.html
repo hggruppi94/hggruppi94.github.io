@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sensory Rooms</title>
+<meta name="theme-color" content="#14123a">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<style>
+  :root{ --dusk:#14123a; --dusk-2:#1d1a4d; --moon:#eef1ff; --mist:#a9b2e0; --amber:#ffc96b;
+    --font: ui-rounded, "Nunito", "Varela Round", "Segoe UI", system-ui, sans-serif; }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--dusk);color:var(--moon);font-family:var(--font)}
+  body{min-height:100vh;background:radial-gradient(120% 70% at 50% -10%,#2c2768 0%,var(--dusk) 60%)}
+  a{color:inherit}
+  header{max-width:72rem;margin:0 auto;padding:2.2rem 1.5rem 1rem;display:grid;gap:.7rem}
+  .back{justify-self:start;text-decoration:none;color:var(--mist);font-weight:600;padding:.4rem .8rem;border-radius:999px;background:rgba(238,241,255,.07)}
+  h1{margin:.4rem 0 0;font-size:clamp(2.4rem,6vw,4rem);line-height:1;font-weight:800;letter-spacing:-.02em}
+  .lede{margin:0;max-width:38rem;color:var(--mist);font-size:1.15rem;line-height:1.5}
+
+  /* Each room is an arched doorway with the live room playing inside it */
+  .doors{max-width:72rem;margin:1.5rem auto 0;padding:0 1.5rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:2.2rem 1.6rem}
+  .door{display:grid;gap:.7rem;text-decoration:none;color:inherit}
+  .arch{position:relative;aspect-ratio:3/4;border-radius:999px 999px 18px 18px;overflow:hidden;background:#0c0b26;
+    box-shadow:0 0 0 2px rgba(238,241,255,.14),0 18px 50px -20px rgba(0,0,0,.8);transition:box-shadow .3s,transform .3s}
+  .arch iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+  .door:hover .arch,.door:focus-visible .arch{box-shadow:0 0 0 2px var(--moon),0 0 60px -10px var(--glow,rgba(238,241,255,.5));transform:translateY(-3px)}
+  .door:focus-visible{outline:none}
+  .door h2{margin:0;font-size:1.35rem;font-weight:700}
+  .door p{margin:0;color:var(--mist);line-height:1.45;font-size:.98rem;max-width:30ch}
+
+  section.how{max-width:72rem;margin:4rem auto 0;padding:0 1.5rem 4rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:2rem}
+  .how h3{margin:0 0 .4rem;font-size:1.15rem}
+  .how p{margin:0;color:var(--mist);line-height:1.55;max-width:34ch}
+  .how h2{grid-column:1/-1;margin:0;font-size:1.7rem}
+  kbd{font:inherit;font-weight:700;background:rgba(238,241,255,.12);border-radius:6px;padding:.05rem .4rem;color:var(--moon)}
+  @media (prefers-reduced-motion: reduce){ .arch{transition:none} .door:hover .arch{transform:none} }
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="../dashboard.html" target="_top">‹ All activities</a>
+  <h1>Sensory Rooms</h1>
+  <p class="lede">Full-screen calming spaces for a TV, tablet or projector. Each room moves softly on its own and answers touch, movement and sound.</p>
+</header>
+
+<main class="doors" id="doors"></main>
+
+<section class="how" aria-labelledby="howTitle">
+  <h2 id="howTitle">Ways to play</h2>
+  <div><h3>Touch or mouse</h3><p>Tap, hold and drag anywhere. Several children can touch a big screen at once.</p></div>
+  <div><h3>Camera play</h3><p>Point a webcam at the play space and press Camera play. Waving arms or walking past becomes touch. The picture stays on this device and is never saved.</p></div>
+  <div><h3>Game controller</h3><p>Connect a Switch Joy-Con, Xbox or PlayStation controller. Move the glow with the stick and press A to touch. Start turns the breathing guide on.</p></div>
+  <div><h3>For the session</h3><p>Self-play keeps the room alive when nobody is touching. The timer fades light and sound out gently. Press <kbd>F</kbd> for full screen and <kbd>B</kbd> for the breathing guide.</p></div>
+</section>
+
+<script>
+const ROOMS = [
+  ['lagoon', 'Glow Lagoon', 'Jellyfish drift toward your touch under a moonlit lagoon.', 'rgba(79,214,204,.6)'],
+  ['sky', 'Aurora Sky', 'Slow northern lights. Touch the sky to draw constellations.', 'rgba(120,255,190,.5)'],
+  ['rain', 'Rain Canopy', 'Warm rain under big leaves, with fireflies that follow you.', 'rgba(255,214,110,.5)'],
+  ['tubes', 'Bubble Tubes', 'Glowing bubble columns that change colour and sing a note.', 'rgba(200,140,255,.55)'],
+  ['strands', 'Light Strands', 'A curtain of glowing strands to sweep your hands through.', 'rgba(255,160,220,.5)'],
+  ['tide', 'Moon Tide', 'Waves at breathing pace wash away trails you draw in the sand.', 'rgba(150,190,255,.55)']
+];
+const doors = document.getElementById('doors');
+for (const [id, name, text, glow] of ROOMS) {
+  const a = document.createElement('a'); a.className = 'door'; a.href = 'room.html?r=' + id; a.style.setProperty('--glow', glow);
+  a.innerHTML = '<div class="arch"><iframe title="' + name + ' preview" tabindex="-1" aria-hidden="true" loading="lazy" src="room.html?r=' + id + '&preview=1"></iframe></div><h2>' + name + '</h2><p>' + text + '</p>';
+  doors.appendChild(a);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sensory Room</title>
+<meta name="theme-color" content="#14123a">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  :root{ --dusk:#14123a; --moon:#eef1ff; --mist:#a9b2e0; --amber:#ffc96b; --lagoon:#4fd6cc;
+    --font: ui-rounded, "Nunito", "Varela Round", "Segoe UI", system-ui, sans-serif; }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--dusk);color:var(--moon);font-family:var(--font);
+    user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+  canvas#room{position:fixed;inset:0;display:block;touch-action:none;cursor:crosshair}
+  body.preview canvas#room{cursor:default}
+  body.preview #start, body.preview #ui, body.preview #handle, body.preview #toast{display:none}
+
+  /* Start: one quiet invitation, needed so the browser lets sound play */
+  #start{position:fixed;inset:0;display:grid;place-items:center;background:rgba(10,9,32,.42);border:0;padding:24px;
+    color:inherit;font:inherit;cursor:pointer;transition:opacity .8s ease}
+  body.began #start{opacity:0;pointer-events:none}
+  #start .card{max-width:30rem;text-align:center;display:grid;gap:.6rem;justify-items:center}
+  #start h1{margin:0;font-size:clamp(2rem,6vw,3.4rem);font-weight:700;letter-spacing:-.01em;line-height:1.05}
+  #start p{margin:0;color:var(--mist);font-size:1.05rem;line-height:1.5}
+  #start .go{margin-top:.8rem;display:inline-flex;align-items:center;gap:.6rem;padding:.9rem 1.6rem;border-radius:999px;
+    background:var(--moon);color:var(--dusk);font-weight:700;font-size:1.1rem;box-shadow:0 0 40px rgba(238,241,255,.35)}
+  #start .keys{font-size:.85rem;opacity:.7}
+
+  /* Controls fade away so the room is just light. Mouse movement or the corner handle brings them back. */
+  #ui{position:fixed;left:0;right:0;bottom:0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));
+    display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;
+    background:linear-gradient(to top,rgba(10,9,32,.7),rgba(10,9,32,0));
+    opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .4s,transform .4s}
+  #top{position:fixed;top:0;left:0;right:0;padding:14px 16px;display:flex;align-items:center;gap:12px;
+    opacity:0;pointer-events:none;transition:opacity .4s}
+  body.ui #ui{opacity:1;transform:none;pointer-events:auto}
+  body.ui #top{opacity:1;pointer-events:auto}
+  #top a{color:var(--moon);text-decoration:none;font-weight:600;padding:.5rem .9rem;border-radius:999px;background:rgba(238,241,255,.12)}
+  #roomName{font-weight:700;font-size:1.1rem;opacity:.85}
+  .b{appearance:none;border:1px solid rgba(238,241,255,.22);background:rgba(20,18,58,.55);color:var(--moon);
+    font:600 .92rem var(--font);padding:.55rem .95rem;border-radius:999px;cursor:pointer;display:inline-flex;gap:.45rem;align-items:center;
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .b[aria-pressed="true"]{background:var(--moon);color:var(--dusk);border-color:var(--moon)}
+  .b:focus-visible,#handle:focus-visible,#top a:focus-visible,#start:focus-visible .go{outline:3px solid var(--amber);outline-offset:2px}
+  .b .i{font-size:1.05rem;line-height:1}
+  #timerLeft{font-variant-numeric:tabular-nums}
+  #handle{position:fixed;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;
+    background:rgba(238,241,255,.1);color:var(--moon);font-size:1.2rem;opacity:.35;transition:opacity .3s}
+  body.ui #handle{opacity:.9}
+  #toast{position:fixed;top:18px;left:50%;transform:translate(-50%,-10px);background:rgba(20,18,58,.85);border:1px solid rgba(238,241,255,.2);
+    padding:.6rem 1rem;border-radius:14px;font-size:.95rem;opacity:0;transition:opacity .4s,transform .4s;pointer-events:none;max-width:90vw;text-align:center}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+  @media (max-width:560px){ .b span.l{display:none} .b{padding:.6rem .75rem} }
+  @media (prefers-reduced-motion: reduce){ #ui,#top,#start,#toast{transition:none} }
+</style>
+</head>
+<body>
+<canvas id="room" aria-label="Interactive sensory room. Touch, move or wave to play."></canvas>
+
+<button id="start" aria-label="Begin the room">
+  <div class="card">
+    <h1 id="startName">Sensory Room</h1>
+    <p id="startBlurb"></p>
+    <span class="go">Tap to begin</span>
+    <span class="keys">Keys: F for full screen, B for the breathing guide, C to play with the camera</span>
+  </div>
+</button>
+
+<div id="top">
+  <a href="index.html" target="_top">‹ All rooms</a>
+  <span id="roomName"></span>
+</div>
+<button id="handle" title="Show controls (H)" aria-label="Show controls">⋯</button>
+
+<div id="ui" role="toolbar" aria-label="Room controls">
+  <button class="b" id="bPrev" title="Previous room (←)"><span class="i">‹</span><span class="l">Previous</span></button>
+  <button class="b" id="bBreath" title="Breathing guide (B)" aria-pressed="false"><span class="i">◯</span><span class="l">Breathe</span></button>
+  <button class="b" id="bLevel" title="Calm or lively (L)"><span class="i">≈</span><span>Calm</span></button>
+  <button class="b" id="bAuto" title="Room plays by itself when nobody is touching (A)" aria-pressed="true"><span class="i">✦</span><span class="l">Self-play</span></button>
+  <button class="b" id="bCam" title="Play by moving in front of the camera (C)" aria-pressed="false"><span class="i">◉</span><span class="l">Camera play</span></button>
+  <button class="b" id="bTimer" title="Session timer, fades the room out gently (T)"><span class="i">◔</span><span>Timer off</span><span id="timerLeft"></span></button>
+  <button class="b" id="bSound" title="Sound (M)" aria-pressed="true"><span class="i">♪</span><span>Sound on</span></button>
+  <button class="b" id="bFull" title="Full screen (F)"><span class="i">⛶</span><span class="l">Full screen</span></button>
+  <button class="b" id="bNext" title="Next room (→)"><span class="l">Next</span><span class="i">›</span></button>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="engine.js"></script>
+<script src="scenes.js"></script>
+<script>Room.start();</script>
+</body>
+</html>
