@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Bubble Pop</title>
+<style>
+  :root{
+    --bg1:#eaf6ff; --bg2:#f0eaff; --ink:#3a4a58; --ink-soft:#7f96a8;
+    --accent:#7fb0d6; --panel:rgba(255,255,255,.76);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);
+    font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,Roboto,sans-serif;
+    background:radial-gradient(120% 120% at 50% 100%,var(--bg1),var(--bg2));
+    user-select:none;-webkit-user-select:none;touch-action:none;}
+  canvas#pool{position:absolute;inset:0;touch-action:none;cursor:pointer;}
+  #hint{position:absolute;top:14px;left:50%;transform:translateX(-50%);max-width:80%;text-align:center;
+    background:var(--panel);backdrop-filter:blur(8px);border-radius:14px;padding:9px 16px;font-size:13px;
+    box-shadow:0 4px 14px rgba(60,120,150,.14);transition:opacity .6s;}
+  #hint b{color:var(--accent);}
+  #count{position:absolute;top:14px;right:16px;background:var(--panel);backdrop-filter:blur(8px);
+    border-radius:20px;padding:7px 14px;font-size:14px;font-weight:600;color:var(--accent);
+    box-shadow:0 3px 10px rgba(60,120,150,.14);}
+  #back{position:absolute;bottom:16px;left:16px;background:var(--panel);border:none;border-radius:20px;
+    padding:9px 14px;font-size:13px;color:var(--ink);cursor:pointer;text-decoration:none;
+    box-shadow:0 3px 10px rgba(60,120,150,.14);display:inline-flex;align-items:center;gap:6px;}
+  /* control bar */
+  #bar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;
+    background:var(--panel);backdrop-filter:blur(8px);border-radius:22px;padding:10px 18px;
+    box-shadow:0 4px 14px rgba(60,120,150,.14);font-size:12px;color:var(--ink-soft);}
+  #bar label{display:flex;align-items:center;gap:8px;white-space:nowrap;}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:120px;height:6px;border-radius:6px;
+    background:linear-gradient(90deg,#bcdcf0,#d9c9f0);outline:none;}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;
+    background:#fff;border:3px solid var(--accent);cursor:pointer;box-shadow:0 2px 5px rgba(0,0,0,.15);}
+  input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;
+    border:3px solid var(--accent);cursor:pointer;}
+  #mute{position:absolute;bottom:16px;right:16px;background:var(--panel);border:none;border-radius:50%;
+    width:42px;height:42px;font-size:20px;cursor:pointer;box-shadow:0 3px 10px rgba(60,120,150,.14);}
+  #fsBtn{position:absolute;bottom:66px;right:16px;background:rgba(255,255,255,.6);border:none;border-radius:50%;
+    width:38px;height:38px;font-size:17px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.14);z-index:50;line-height:1;}
+</style>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#b98cd6">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Sensory Play">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+</head>
+<body>
+  <button id="fsBtn" title="Full screen">⛶</button>
+
+  <canvas id="pool"></canvas>
+  <div id="hint">Tap the bubbles to <b>pop</b> them! Catch a <b>rainbow</b> one for a surprise. 🌈</div>
+  <div id="count">✨ 0</div>
+  <div id="cheer" style="position:absolute;top:60px;left:50%;transform:translateX(-50%);opacity:0;transition:opacity .5s;background:var(--panel);backdrop-filter:blur(8px);border-radius:16px;padding:10px 20px;font-size:16px;font-weight:700;color:var(--accent);box-shadow:0 4px 14px rgba(60,120,150,.2);pointer-events:none;">🌈</div>
+  <a id="back" href="dashboard.html" target="_top" rel="noopener">‹ Menu</a>
+  <div id="bar">
+    <label>🐢 <input id="pace" type="range" min="4" max="26" value="11"> 🐇</label>
+  </div>
+  <button id="mute" title="Sound on/off">🔊</button>
+<script>
+/* ---------------- Audio (synthesized, offline) ---------------- */
+const Sound = (() => {
+  let ctx=null, muted=false, hum=null, humGain=null;
+  function ensure(){ if(!ctx) ctx=new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state==='suspended') ctx.resume(); }
+  // soft rising pop chime — pitch passed in
+  function popTone(pitch){
+    if(muted) return; ensure(); const t=ctx.currentTime;
+    const o=ctx.createOscillator(); o.type='sine'; const g=ctx.createGain();
+    o.frequency.setValueAtTime(pitch*0.7,t); o.frequency.exponentialRampToValueAtTime(pitch,t+0.09);
+    g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.2,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+0.32);
+    o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+0.34);
+    const o2=ctx.createOscillator(); o2.type='triangle'; const g2=ctx.createGain();
+    o2.frequency.setValueAtTime(pitch*1.5,t); o2.frequency.exponentialRampToValueAtTime(pitch*0.9,t+0.05);
+    g2.gain.setValueAtTime(0.1,t); g2.gain.exponentialRampToValueAtTime(0.001,t+0.08);
+    o2.connect(g2); g2.connect(ctx.destination); o2.start(t); o2.stop(t+0.1);
+  }
+  // special sparkly arpeggio for rainbow bubbles
+  function rainbowTone(){
+    if(muted) return; ensure(); const t=ctx.currentTime;
+    const notes=[523,659,784,1047,1319]; // C E G C E
+    notes.forEach((f,i)=>{ const o=ctx.createOscillator(); o.type='sine'; const g=ctx.createGain();
+      const s=t+i*0.07; o.frequency.value=f;
+      g.gain.setValueAtTime(0.0001,s); g.gain.exponentialRampToValueAtTime(0.16,s+0.02); g.gain.exponentialRampToValueAtTime(0.0001,s+0.4);
+      o.connect(g); g.connect(ctx.destination); o.start(s); o.stop(s+0.42); });
+  }
+  function startHum(){
+    if(muted||hum) return; ensure(); const t=ctx.currentTime;
+    hum=ctx.createOscillator(); hum.type='sine'; hum.frequency.value=110;
+    const o2=ctx.createOscillator(); o2.type='sine'; o2.frequency.value=110*1.5;
+    const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=400;
+    humGain=ctx.createGain(); humGain.gain.value=0; 
+    // slow shimmer
+    const lfo=ctx.createOscillator(); lfo.frequency.value=0.12; const lg=ctx.createGain(); lg.gain.value=0.02;
+    lfo.connect(lg); lg.connect(humGain.gain);
+    hum.connect(lp); o2.connect(lp); lp.connect(humGain); humGain.connect(ctx.destination);
+    hum.start(); o2.start(); lfo.start(); hum._o2=o2; hum._lfo=lfo;
+    humGain.gain.linearRampToValueAtTime(0.05,t+2.0);
+  }
+  function stopHum(){ if(hum&&humGain){ humGain.gain.linearRampToValueAtTime(0,ctx.currentTime+0.6);
+    const a=hum,b=hum._o2,c=hum._lfo; hum=null; setTimeout(()=>{try{a.stop();b.stop();c.stop();}catch(e){}},700);} }
+  return { ensure, popTone, rainbowTone, startHum, stopHum,
+    toggle(){ muted=!muted; if(muted) stopHum(); else startHum(); return muted; } };
+})();
+
+/* ---------------- Canvas ---------------- */
+const canvas=document.getElementById('pool'), ctx=canvas.getContext('2d');
+let W,H,DPR;
+function resize(){ DPR=Math.min(window.devicePixelRatio||1,2); W=window.innerWidth; H=window.innerHeight;
+  canvas.style.width=W+'px'; canvas.style.height=H+'px'; canvas.width=W*DPR; canvas.height=H*DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0); }
+window.addEventListener('resize',resize); resize();
+
+/* calmer pastel palette + slower rise */
+const HUES=[200,215,265,300,330,165];
+let bubbles=[], shards=[], popped=0, density=11, nextMilestone=25, storm=[];
+let mouse={x:-999,y:-999,active:false};
+const countEl=document.getElementById('count');
+const hintEl=document.getElementById('hint');
+
+function makeBubble(y){
+  const r = 28 + Math.random()*48;
+  const rainbow = Math.random() < 0.07;               // ~7% special
+  return {
+    x: r + Math.random()*(W-2*r),
+    y: y!=null ? y : H + r + Math.random()*H*0.4,
+    r, baseR:r,
+    vy: -(0.12 + Math.random()*0.28) * (55/r+0.5),      // slower, calmer rise
+    drift:(Math.random()*2-1)*0.3, phase:Math.random()*Math.PI*2,
+    hue: HUES[Math.floor(Math.random()*HUES.length)],
+    rainbow, pop:0
+  };
+}
+function targetCount(){ return Math.max(4, Math.round(density * (W*H)/700000)); }
+function seed(){ bubbles=[]; const n=targetCount(); for(let i=0;i<n;i++) bubbles.push(makeBubble(Math.random()*H)); }
+seed();
+
+function handle(e){
+  Sound.ensure(); Sound.startHum();
+  hintEl.style.opacity='0';
+  const rect=canvas.getBoundingClientRect();
+  const pts=e.touches?Array.from(e.touches):[e];
+  for(const t of pts){ const x=t.clientX-rect.left, y=t.clientY-rect.top;
+    mouse.x=x; mouse.y=y; mouse.active=true;
+    for(let i=bubbles.length-1;i>=0;i--){ const b=bubbles[i]; if(b.pop) continue;
+      if(Math.hypot(b.x-x,b.y-y) < b.r+14){ popBubble(b); break; } } }
+  e.preventDefault();
+}
+function moveTrack(e){ const rect=canvas.getBoundingClientRect();
+  const t=e.touches?e.touches[0]:e; if(!t) return; mouse.x=t.clientX-rect.left; mouse.y=t.clientY-rect.top; mouse.active=true; }
+function clearTrack(){ mouse.active=false; mouse.x=mouse.y=-999; }
+canvas.addEventListener('mousedown',handle);
+canvas.addEventListener('mousemove',moveTrack);
+canvas.addEventListener('mouseleave',clearTrack);
+canvas.addEventListener('touchstart',handle,{passive:false});
+canvas.addEventListener('touchmove',e=>{moveTrack(e);e.preventDefault();},{passive:false});
+canvas.addEventListener('touchend',clearTrack);
+
+function popBubble(b){
+  b.pop=0.001;
+  if(b.rainbow){ Sound.rainbowTone(); popped+=5; burst(b,22,true); }
+  else { const pitch=520+(70/b.baseR)*260; Sound.popTone(pitch); popped++; burst(b,10,false); }
+  countEl.textContent='✨ '+popped;
+  if(popped>=nextMilestone){ nextMilestone+=25; celebrateStorm(); }
+}
+function burst(b,n,rainbow){
+  for(let i=0;i<n;i++){ const a=(i/n)*Math.PI*2;
+    shards.push({x:b.x,y:b.y,vx:Math.cos(a)*(1.5+Math.random()*2.2),vy:Math.sin(a)*(1.5+Math.random()*2.2),
+      r:2+Math.random()*3,hue: rainbow ? (i/n*360) : b.hue,life:1,rainbow}); }
+}
+
+function bubbleFill(b){
+  if(b.rainbow){
+    const t=performance.now()/1000;
+    const g=ctx.createLinearGradient(b.x-b.r,b.y-b.r,b.x+b.r,b.y+b.r);
+    for(let i=0;i<=5;i++){ const h=(i*60 + t*60)%360; g.addColorStop(i/5,`hsla(${h},85%,82%,.5)`); }
+    return g;
+  }
+  const grad=ctx.createRadialGradient(b.x-b.r*0.35,b.y-b.r*0.35,b.r*0.1,b.x,b.y,b.r);
+  grad.addColorStop(0,`hsla(${b.hue},80%,93%,.9)`);
+  grad.addColorStop(0.7,`hsla(${b.hue},65%,84%,.32)`);
+  grad.addColorStop(1,`hsla(${b.hue},65%,76%,.16)`);
+  return grad;
+}
+function drawBubble(b){
+  ctx.save();
+  ctx.fillStyle=bubbleFill(b);
+  ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle = b.rainbow ? 'rgba(255,255,255,.85)' : `hsla(${b.hue},70%,90%,.7)`;
+  ctx.lineWidth = b.rainbow ? 2.5 : 2;
+  ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,Math.PI*2); ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.88)';
+  ctx.beginPath(); ctx.arc(b.x-b.r*0.34,b.y-b.r*0.36,b.r*0.16,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.4)';
+  ctx.beginPath(); ctx.arc(b.x+b.r*0.2,b.y+b.r*0.28,b.r*0.09,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+
+function celebrateStorm(){
+  Sound.rainbowTone();
+  // fill the screen with rising rainbow confetti + spawn extra rainbow bubbles
+  for(let i=0;i<80;i++) storm.push({x:Math.random()*W,y:H+20+Math.random()*H*0.3,
+    vx:(Math.random()*2-1)*1.2, vy:-(2+Math.random()*3), hue:Math.random()*360, r:4+Math.random()*5, rot:Math.random()*6, vr:(Math.random()*2-1)*0.3, life:1});
+  for(let i=0;i<5;i++){ const b=makeBubble(); b.rainbow=true; bubbles.push(b); }
+  const banner=document.getElementById('cheer');
+  if(banner){ banner.textContent='🌈 '+popped+' pops! Rainbow storm! 🌈'; banner.style.opacity='1';
+    setTimeout(()=>banner.style.opacity='0', 2600); }
+}
+function loop(){
+  ctx.clearRect(0,0,W,H);
+  const now=performance.now()/1000;
+  for(const b of bubbles){
+    if(b.pop){
+      b.pop+=0.12; b.r=b.baseR*(1+b.pop*0.6);
+      ctx.save(); ctx.globalAlpha=Math.max(0,1-b.pop);
+      ctx.strokeStyle= b.rainbow ? `hsla(${(now*80)%360},80%,80%,.8)` : `hsla(${b.hue},70%,82%,.8)`;
+      ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,Math.PI*2); ctx.stroke(); ctx.restore();
+    } else {
+      b.y += b.vy;
+      b.x += Math.sin(now*0.8+b.phase)*b.drift;
+      // gentle magnetic assist toward finger/cursor
+      if(mouse.active){ const dx=mouse.x-b.x, dy=mouse.y-b.y, d=Math.hypot(dx,dy);
+        if(d<150 && d>1){ const pull=(1-d/150)*0.6; b.x+=dx/d*pull; b.y+=dy/d*pull; } }
+      if(b.y < -b.r){ Object.assign(b, makeBubble()); }
+      drawBubble(b);
+    }
+  }
+  bubbles = bubbles.filter(b=> !(b.pop && b.pop>=1));
+  const tc=targetCount();
+  while(bubbles.length<tc) bubbles.push(makeBubble());
+  // if density lowered, let extras rise away naturally (no hard removal)
+
+  for(const s of shards){ s.x+=s.vx; s.y+=s.vy; s.vy+=0.05; s.life-=0.028;
+    ctx.save(); ctx.globalAlpha=Math.max(0,s.life);
+    ctx.fillStyle=`hsl(${s.hue},80%,80%)`;
+    ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2); ctx.fill(); ctx.restore(); }
+  shards=shards.filter(s=>s.life>0);
+  for(const p of storm){ p.x+=p.vx; p.y+=p.vy; p.vy+=0.03; p.rot+=p.vr; p.life-=0.006;
+    ctx.save(); ctx.globalAlpha=Math.max(0,p.life); ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+    ctx.fillStyle=`hsl(${p.hue},85%,68%)`; ctx.fillRect(-p.r/2,-p.r/2,p.r,p.r*0.6); ctx.restore(); }
+  storm=storm.filter(p=>p.life>0 && p.y>-40);
+
+  requestAnimationFrame(loop);
+}
+loop();
+
+document.getElementById('pace').addEventListener('input',e=>{ density=+e.target.value; });
+document.getElementById('mute').addEventListener('click',e=>{ e.target.textContent=Sound.toggle()?'🔇':'🔊'; });
+</script>
+<script>
+(function(){ var b=document.getElementById('fsBtn'); if(!b) return;
+  b.addEventListener('click',function(){
+    var d=document.documentElement;
+    if(!document.fullscreenElement && !document.webkitFullscreenElement){
+      (d.requestFullscreen||d.webkitRequestFullscreen||function(){}).call(d);
+    } else { (document.exitFullscreen||document.webkitExitFullscreen||function(){}).call(document); }
+  });
+})();
+</script>
+</body>
+</html>
