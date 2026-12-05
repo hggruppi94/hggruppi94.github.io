@@ -13,6 +13,8 @@
   --teal:#19c3b1;--coral:#ff7a59;--blue:#5b8cff;--pink:#ff3d9a;--gold:#ffc23d;--green:#5fd36a}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
+/* The embed can be taller than the content, so the page colour and glow must not repeat below the body. */
+html{background:#0b0b12}body{min-height:100vh;background-repeat:no-repeat}
 body{color:var(--ink);font:16px/1.6 Figtree,system-ui,sans-serif;overflow-x:clip;
   background:radial-gradient(55% 40% at 10% 0%,rgba(25,195,177,.28),transparent 70%),
   radial-gradient(45% 35% at 95% 8%,rgba(255,122,89,.22),transparent 70%),
