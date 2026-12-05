@@ -4,262 +4,217 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Bubble Pop</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#9fc9ec">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sensory Play">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
-  :root{
-    --bg1:#eaf6ff; --bg2:#f0eaff; --ink:#3a4a58; --ink-soft:#7f96a8;
-    --accent:#7fb0d6; --panel:rgba(255,255,255,.76);
-  }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-  html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);
-    font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,Roboto,sans-serif;
-    background:radial-gradient(120% 120% at 50% 100%,var(--bg1),var(--bg2));
-    user-select:none;-webkit-user-select:none;touch-action:none;}
-  canvas#pool{position:absolute;inset:0;touch-action:none;cursor:pointer;}
-  #hint{position:absolute;top:14px;left:50%;transform:translateX(-50%);max-width:80%;text-align:center;
-    background:var(--panel);backdrop-filter:blur(8px);border-radius:14px;padding:9px 16px;font-size:13px;
-    box-shadow:0 4px 14px rgba(60,120,150,.14);transition:opacity .6s;}
-  #hint b{color:var(--accent);}
-  #count{position:absolute;top:14px;right:16px;background:var(--panel);backdrop-filter:blur(8px);
-    border-radius:20px;padding:7px 14px;font-size:14px;font-weight:600;color:var(--accent);
-    box-shadow:0 3px 10px rgba(60,120,150,.14);}
-  #back{position:absolute;bottom:16px;left:16px;background:var(--panel);border:none;border-radius:20px;
-    padding:9px 14px;font-size:13px;color:var(--ink);cursor:pointer;text-decoration:none;
-    box-shadow:0 3px 10px rgba(60,120,150,.14);display:inline-flex;align-items:center;gap:6px;}
-  /* control bar */
-  #bar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;
-    background:var(--panel);backdrop-filter:blur(8px);border-radius:22px;padding:10px 18px;
-    box-shadow:0 4px 14px rgba(60,120,150,.14);font-size:12px;color:var(--ink-soft);}
-  #bar label{display:flex;align-items:center;gap:8px;white-space:nowrap;}
-  input[type=range]{-webkit-appearance:none;appearance:none;width:120px;height:6px;border-radius:6px;
-    background:linear-gradient(90deg,#bcdcf0,#d9c9f0);outline:none;}
-  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;
-    background:#fff;border:3px solid var(--accent);cursor:pointer;box-shadow:0 2px 5px rgba(0,0,0,.15);}
-  input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;
-    border:3px solid var(--accent);cursor:pointer;}
-  #mute{position:absolute;bottom:16px;right:16px;background:var(--panel);border:none;border-radius:50%;
-    width:42px;height:42px;font-size:20px;cursor:pointer;box-shadow:0 3px 10px rgba(60,120,150,.14);}
-  #fsBtn{position:absolute;bottom:66px;right:16px;background:rgba(255,255,255,.6);border:none;border-radius:50%;
-    width:38px;height:38px;font-size:17px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.14);z-index:50;line-height:1;}
+  /* Bubble Pop: a soft spring sky. Bubbles are the only bright things on screen. */
+  :root{ --ink:#33405a; --soft:#6f7f99; --panel:rgba(255,255,255,.8); --pick:#5b6fd6;
+    --font: ui-rounded,"Nunito","Varela Round","Segoe UI",system-ui,sans-serif; }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);font-family:var(--font);user-select:none;-webkit-user-select:none;touch-action:none;background:#cfe8fb}
+  canvas#pool{position:fixed;inset:0;display:block;cursor:pointer}
+  .chip{background:var(--panel);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:21px;box-shadow:0 3px 12px rgba(40,60,110,.14)}
+  #back{position:fixed;top:12px;left:12px;height:42px;padding:0 14px;display:inline-flex;align-items:center;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px}
+  #count{position:fixed;top:12px;left:50%;transform:translateX(-50%);height:42px;padding:0 16px;display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px;font-variant-numeric:tabular-nums}
+  #prompt{position:fixed;top:64px;left:50%;transform:translateX(-50%);padding:10px 18px;font-weight:700;font-size:17px;display:none;align-items:center;gap:10px;white-space:nowrap}
+  #prompt .dot{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 -3px 6px rgba(0,0,0,.12)}
+  body.colours #prompt{display:flex}
+  #cheer{position:fixed;top:36%;left:50%;transform:translate(-50%,-50%) scale(.9);font-weight:800;font-size:clamp(22px,4vw,34px);color:#fff;
+    text-shadow:0 2px 14px rgba(60,70,140,.45);opacity:0;transition:opacity .5s,transform .5s;pointer-events:none;text-align:center}
+  #cheer.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  #dock{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;padding:6px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:96vw;border-radius:26px}
+  .mode{appearance:none;border:0;background:transparent;color:var(--ink);font:700 14px var(--font);height:44px;padding:0 14px;border-radius:22px;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+  .mode[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .mode .e{font-size:19px}
+  .sep{width:1px;height:26px;background:rgba(51,64,90,.15);margin:0 4px}
+  label.pace{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--soft);padding:0 8px;font-weight:700}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:110px;height:6px;border-radius:6px;background:linear-gradient(90deg,#b9d9f2,#dcc8f2);outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--pick);cursor:pointer}
+  input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--pick);cursor:pointer}
+  .mode:focus-visible,#back:focus-visible,input:focus-visible{outline:3px solid #f2b84b;outline-offset:2px}
+  #hint{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);padding:9px 16px;font-size:14px;font-weight:600;color:var(--soft);transition:opacity .6s;text-align:center;max-width:90vw;pointer-events:none}
+  @media (max-width:640px){ .mode .t{display:none} label.pace input{width:80px} }
 </style>
-  <link rel="manifest" href="manifest.webmanifest">
-  <meta name="theme-color" content="#b98cd6">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Sensory Play">
-  <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
 </head>
 <body>
-  <button id="fsBtn" title="Full screen">⛶</button>
-
-  <canvas id="pool"></canvas>
-  <div id="hint">Tap the bubbles to <b>pop</b> them! Catch a <b>rainbow</b> one for a surprise. 🌈</div>
-  <div id="count">✨ 0</div>
-  <div id="cheer" style="position:absolute;top:60px;left:50%;transform:translateX(-50%);opacity:0;transition:opacity .5s;background:var(--panel);backdrop-filter:blur(8px);border-radius:16px;padding:10px 20px;font-size:16px;font-weight:700;color:var(--accent);box-shadow:0 4px 14px rgba(60,120,150,.2);pointer-events:none;">🌈</div>
-  <a id="back" href="dashboard.html" target="_top" rel="noopener">‹ Menu</a>
-  <div id="bar">
-    <label>🐢 <input id="pace" type="range" min="4" max="26" value="11"> 🐇</label>
-  </div>
-  <button id="mute" title="Sound on/off">🔊</button>
+<canvas id="pool" aria-label="Bubbles floating up a soft sky. Touch them to pop them."></canvas>
+<a id="back" class="chip" href="dashboard.html" target="_top">‹ Menu</a>
+<div id="count" class="chip" aria-live="polite"><span aria-hidden="true">🫧</span><span id="num">0</span></div>
+<div id="prompt" class="chip" aria-live="polite"><span>Find the</span><span class="dot" id="pdot"></span><span id="pname">pink</span><span>bubbles</span></div>
+<div id="cheer" aria-live="polite"></div>
+<div id="hint" class="chip">Touch the bubbles to pop them. Try the wand and the giant bubble too.</div>
+<div id="dock" class="chip" role="toolbar" aria-label="Ways to play">
+  <button class="mode" data-mode="pop" aria-pressed="true"><span class="e">👆</span><span class="t">Pop</span></button>
+  <button class="mode" data-mode="wand" aria-pressed="false"><span class="e">🪄</span><span class="t">Wand</span></button>
+  <button class="mode" data-mode="giant" aria-pressed="false"><span class="e">🔮</span><span class="t">Giant</span></button>
+  <button class="mode" data-mode="colours" aria-pressed="false"><span class="e">🎨</span><span class="t">Colours</span></button>
+  <span class="sep"></span>
+  <label class="pace" title="How many bubbles">Calm<input id="pace" type="range" min="4" max="26" value="11" aria-label="Number of bubbles">Busy</label>
+</div>
+<script src="kit.js"></script>
 <script>
-/* ---------------- Audio (synthesized, offline) ---------------- */
-const Sound = (() => {
-  let ctx=null, muted=false, hum=null, humGain=null;
-  function ensure(){ if(!ctx) ctx=new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state==='suspended') ctx.resume(); }
-  // soft rising pop chime — pitch passed in
-  function popTone(pitch){
-    if(muted) return; ensure(); const t=ctx.currentTime;
-    const o=ctx.createOscillator(); o.type='sine'; const g=ctx.createGain();
-    o.frequency.setValueAtTime(pitch*0.7,t); o.frequency.exponentialRampToValueAtTime(pitch,t+0.09);
-    g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.2,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+0.32);
-    o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+0.34);
-    const o2=ctx.createOscillator(); o2.type='triangle'; const g2=ctx.createGain();
-    o2.frequency.setValueAtTime(pitch*1.5,t); o2.frequency.exponentialRampToValueAtTime(pitch*0.9,t+0.05);
-    g2.gain.setValueAtTime(0.1,t); g2.gain.exponentialRampToValueAtTime(0.001,t+0.08);
-    o2.connect(g2); g2.connect(ctx.destination); o2.start(t); o2.stop(t+0.1);
-  }
-  // special sparkly arpeggio for rainbow bubbles
-  function rainbowTone(){
-    if(muted) return; ensure(); const t=ctx.currentTime;
-    const notes=[523,659,784,1047,1319]; // C E G C E
-    notes.forEach((f,i)=>{ const o=ctx.createOscillator(); o.type='sine'; const g=ctx.createGain();
-      const s=t+i*0.07; o.frequency.value=f;
-      g.gain.setValueAtTime(0.0001,s); g.gain.exponentialRampToValueAtTime(0.16,s+0.02); g.gain.exponentialRampToValueAtTime(0.0001,s+0.4);
-      o.connect(g); g.connect(ctx.destination); o.start(s); o.stop(s+0.42); });
-  }
-  function startHum(){
-    if(muted||hum) return; ensure(); const t=ctx.currentTime;
-    hum=ctx.createOscillator(); hum.type='sine'; hum.frequency.value=110;
-    const o2=ctx.createOscillator(); o2.type='sine'; o2.frequency.value=110*1.5;
-    const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=400;
-    humGain=ctx.createGain(); humGain.gain.value=0; 
-    // slow shimmer
-    const lfo=ctx.createOscillator(); lfo.frequency.value=0.12; const lg=ctx.createGain(); lg.gain.value=0.02;
-    lfo.connect(lg); lg.connect(humGain.gain);
-    hum.connect(lp); o2.connect(lp); lp.connect(humGain); humGain.connect(ctx.destination);
-    hum.start(); o2.start(); lfo.start(); hum._o2=o2; hum._lfo=lfo;
-    humGain.gain.linearRampToValueAtTime(0.05,t+2.0);
-  }
-  function stopHum(){ if(hum&&humGain){ humGain.gain.linearRampToValueAtTime(0,ctx.currentTime+0.6);
-    const a=hum,b=hum._o2,c=hum._lfo; hum=null; setTimeout(()=>{try{a.stop();b.stop();c.stop();}catch(e){}},700);} }
-  return { ensure, popTone, rainbowTone, startHum, stopHum,
-    toggle(){ muted=!muted; if(muted) stopHum(); else startHum(); return muted; } };
-})();
+{
+const A = Kit.Audio;
+const canvas = document.getElementById('pool'), ctx = canvas.getContext('2d');
+let W, H, DPR;
+function resize(){ DPR=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight; canvas.width=W*DPR; canvas.height=H*DPR; canvas.style.width=W+'px'; canvas.style.height=H+'px'; ctx.setTransform(DPR,0,0,DPR,0,0); }
+addEventListener('resize', resize); resize();
+const TAU = Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a);
 
-/* ---------------- Canvas ---------------- */
-const canvas=document.getElementById('pool'), ctx=canvas.getContext('2d');
-let W,H,DPR;
-function resize(){ DPR=Math.min(window.devicePixelRatio||1,2); W=window.innerWidth; H=window.innerHeight;
-  canvas.style.width=W+'px'; canvas.style.height=H+'px'; canvas.width=W*DPR; canvas.height=H*DPR;
-  ctx.setTransform(DPR,0,0,DPR,0,0); }
-window.addEventListener('resize',resize); resize();
+const COLOURS = [ {n:'pink',h:330}, {n:'blue',h:205}, {n:'purple',h:270}, {n:'green',h:150}, {n:'yellow',h:48}, {n:'orange',h:24} ];
+let mode='pop', density=11, popped=0, nextMilestone=25, target=COLOURS[0], targetLeft=0;
+let bubbles=[], drops=[], rings=[], confetti=[], clouds=[];
 
-/* calmer pastel palette + slower rise */
-const HUES=[200,215,265,300,330,165];
-let bubbles=[], shards=[], popped=0, density=11, nextMilestone=25, storm=[];
-let mouse={x:-999,y:-999,active:false};
-const countEl=document.getElementById('count');
-const hintEl=document.getElementById('hint');
+for(let i=0;i<6;i++) clouds.push({x:rand(0,1),y:rand(.05,.6),s:rand(.6,1.4),v:rand(.004,.012)});
 
-function makeBubble(y){
-  const r = 28 + Math.random()*48;
-  const rainbow = Math.random() < 0.07;               // ~7% special
-  return {
-    x: r + Math.random()*(W-2*r),
-    y: y!=null ? y : H + r + Math.random()*H*0.4,
-    r, baseR:r,
-    vy: -(0.12 + Math.random()*0.28) * (55/r+0.5),      // slower, calmer rise
-    drift:(Math.random()*2-1)*0.3, phase:Math.random()*Math.PI*2,
-    hue: HUES[Math.floor(Math.random()*HUES.length)],
-    rainbow, pop:0
-  };
+function makeBubble(o){
+  o=o||{};
+  const r=o.r||rand(24,64), c=COLOURS[(Math.random()*COLOURS.length)|0];
+  return { x:o.x!=null?o.x:rand(r,W-r), y:o.y!=null?o.y:H+r+rand(0,H*.4), r, vx:o.vx||rand(-.15,.15), vy:o.vy!=null?o.vy:-rand(.25,.6)*(50/r+.4),
+    h:o.h!=null?o.h:c.h, cn:o.cn||c.n, rainbow:o.rainbow!=null?o.rainbow:Math.random()<.06, ph:rand(0,TAU), wob:0, spin:rand(0,TAU) };
 }
-function targetCount(){ return Math.max(4, Math.round(density * (W*H)/700000)); }
-function seed(){ bubbles=[]; const n=targetCount(); for(let i=0;i<n;i++) bubbles.push(makeBubble(Math.random()*H)); }
-seed();
+function targetCount(){ return Math.max(4, Math.round(density*(W*H)/700000)); }
+for(let i=0;i<targetCount();i++) bubbles.push(makeBubble({y:rand(0,H)}));
 
-function handle(e){
-  Sound.ensure(); Sound.startHum();
-  hintEl.style.opacity='0';
-  const rect=canvas.getBoundingClientRect();
-  const pts=e.touches?Array.from(e.touches):[e];
-  for(const t of pts){ const x=t.clientX-rect.left, y=t.clientY-rect.top;
-    mouse.x=x; mouse.y=y; mouse.active=true;
-    for(let i=bubbles.length-1;i>=0;i--){ const b=bubbles[i]; if(b.pop) continue;
-      if(Math.hypot(b.x-x,b.y-y) < b.r+14){ popBubble(b); break; } } }
-  e.preventDefault();
+/* ---------- sound ---------- */
+function popSound(b){
+  const steps=12, i=Math.max(0,Math.min(steps-1,Math.round((1-(b.r-14)/90)*(steps-1))));
+  const f=A.note(i,220), pan=(b.x/W)*1.4-.7;
+  A.tone(f*.75,{slide:1.34,slideT:.07,dur:.5,gain:.16,pan});
+  A.noise({freq:3200,q:.8,dur:.07,gain:.05});
+  if(b.rainbow){ [0,2,4,5,7].forEach((s,k)=>A.tone(A.note(s+5,261.63),{when:k*.07,dur:.6,gain:.08,pan})); }
 }
-function moveTrack(e){ const rect=canvas.getBoundingClientRect();
-  const t=e.touches?e.touches[0]:e; if(!t) return; mouse.x=t.clientX-rect.left; mouse.y=t.clientY-rect.top; mouse.active=true; }
-function clearTrack(){ mouse.active=false; mouse.x=mouse.y=-999; }
-canvas.addEventListener('mousedown',handle);
-canvas.addEventListener('mousemove',moveTrack);
-canvas.addEventListener('mouseleave',clearTrack);
-canvas.addEventListener('touchstart',handle,{passive:false});
-canvas.addEventListener('touchmove',e=>{moveTrack(e);e.preventDefault();},{passive:false});
-canvas.addEventListener('touchend',clearTrack);
+function blowSound(){ A.noise({filter:'bandpass',freq:700,sweep:1400,q:1.2,dur:.18,gain:.035}); }
+let inflate=null;
+A.onUnlock.push(()=>{ A.pad([110,164.81,220],{gain:.018,cutoff:700}); inflate=A.loopNoise({filter:'bandpass',freq:500,q:2}); });
 
-function popBubble(b){
-  b.pop=0.001;
-  if(b.rainbow){ Sound.rainbowTone(); popped+=5; burst(b,22,true); }
-  else { const pitch=520+(70/b.baseR)*260; Sound.popTone(pitch); popped++; burst(b,10,false); }
-  countEl.textContent='✨ '+popped;
-  if(popped>=nextMilestone){ nextMilestone+=25; celebrateStorm(); }
+/* ---------- actions ---------- */
+function hitBubble(x,y,slop){ for(let i=bubbles.length-1;i>=0;i--){ const b=bubbles[i]; if(!b.held && Math.hypot(b.x-x,b.y-y)<b.r+(slop||12)) return b; } return null; }
+function pop(b, quiet){
+  const i=bubbles.indexOf(b); if(i<0) return; bubbles.splice(i,1);
+  if(!quiet) popSound(b);
+  rings.push({x:b.x,y:b.y,r:b.r,a:1,h:b.h,rainbow:b.rainbow});
+  const n=Math.round(8+b.r/5);
+  for(let k=0;k<n;k++){ const a=rand(0,TAU), s=rand(1.5,4)*(b.r/40+.5); drops.push({x:b.x+Math.cos(a)*b.r,y:b.y+Math.sin(a)*b.r,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1,r:rand(1.5,3.5),h:b.rainbow?rand(0,360):b.h,a:1}); }
+  for(const o of bubbles){ const d=Math.hypot(o.x-b.x,o.y-b.y); if(d<b.r*3.5&&d>1){ const k=(1-d/(b.r*3.5))*2.2; o.vx+=(o.x-b.x)/d*k; o.vy+=(o.y-b.y)/d*k; o.wob=Math.min(1,o.wob+.6); } }
+  let gain=b.rainbow?5:1;
+  if(mode==='colours' && b.cn===target.n && !b.rainbow){ gain=3; targetLeft--; for(let k=0;k<14;k++) confetti.push(conf(b.x,b.y,b.h)); if(targetLeft<=0) nextTarget(true); }
+  popped+=gain; document.getElementById('num').textContent=popped;
+  if(popped>=nextMilestone){ nextMilestone+=25; celebrate(popped+' pops! Rainbow shower!'); }
+  if(b.r>100){ for(let k=0;k<12;k++){ const a=k/12*TAU; bubbles.push(makeBubble({x:b.x+Math.cos(a)*b.r*.4,y:b.y+Math.sin(a)*b.r*.4,r:rand(16,30),vx:Math.cos(a)*2,vy:Math.sin(a)*2-1,h:(b.h+k*30)%360,rainbow:false})); } }
 }
-function burst(b,n,rainbow){
-  for(let i=0;i<n;i++){ const a=(i/n)*Math.PI*2;
-    shards.push({x:b.x,y:b.y,vx:Math.cos(a)*(1.5+Math.random()*2.2),vy:Math.sin(a)*(1.5+Math.random()*2.2),
-      r:2+Math.random()*3,hue: rainbow ? (i/n*360) : b.hue,life:1,rainbow}); }
+function conf(x,y,h){ return {x,y,vx:rand(-3,3),vy:rand(-5,-1.5),r:rand(4,8),rot:rand(0,6),vr:rand(-.3,.3),h:h!=null?h+rand(-30,30):rand(0,360),a:1}; }
+function celebrate(msg){
+  const c=document.getElementById('cheer'); c.textContent=msg; c.classList.add('on'); setTimeout(()=>c.classList.remove('on'),2400);
+  [0,2,4,5,7,9].forEach((s,k)=>A.tone(A.note(s+5,261.63),{when:k*.08,dur:.9,gain:.08}));
+  for(let i=0;i<90;i++){ const p=conf(rand(0,W),H+20,null); p.vy=rand(-9,-4); confetti.push(p); }
+  for(let i=0;i<4;i++) bubbles.push(makeBubble({rainbow:true}));
+}
+function nextTarget(cheer){
+  const others=COLOURS.filter(c=>c!==target); target=others[(Math.random()*others.length)|0]; targetLeft=3;
+  document.getElementById('pname').textContent=target.n; document.getElementById('pdot').style.background=`hsl(${target.h},80%,72%)`;
+  if(cheer) celebrate('Well found!');
+  for(let i=0;i<3;i++) bubbles.push(makeBubble({h:target.h,cn:target.n,rainbow:false}));
 }
 
-function bubbleFill(b){
-  if(b.rainbow){
-    const t=performance.now()/1000;
-    const g=ctx.createLinearGradient(b.x-b.r,b.y-b.r,b.x+b.r,b.y+b.r);
-    for(let i=0;i<=5;i++){ const h=(i*60 + t*60)%360; g.addColorStop(i/5,`hsla(${h},85%,82%,.5)`); }
-    return g;
-  }
-  const grad=ctx.createRadialGradient(b.x-b.r*0.35,b.y-b.r*0.35,b.r*0.1,b.x,b.y,b.r);
-  grad.addColorStop(0,`hsla(${b.hue},80%,93%,.9)`);
-  grad.addColorStop(0.7,`hsla(${b.hue},65%,84%,.32)`);
-  grad.addColorStop(1,`hsla(${b.hue},65%,76%,.16)`);
-  return grad;
+/* ---------- input: touch, mouse, controller and camera all arrive here ---------- */
+const hint=document.getElementById('hint');
+Kit.onPointer(canvas,{
+  down(p){
+    hint.style.opacity=0;
+    if(mode==='giant'){ const b=hitBubble(p.x,p.y,4); if(b&&b.r>60){ pop(b); return; }
+      p.giant=makeBubble({x:p.x,y:p.y,r:12,vx:0,vy:0,rainbow:false,h:rand(0,360)}); p.giant.held=true; bubbles.push(p.giant); return; }
+    if(mode==='wand'){ p.acc=0; wandBlow(p); return; }
+    const b=hitBubble(p.x,p.y, p.kind==='camera'?28:12); if(b) pop(b);
+  },
+  move(p){
+    if(mode==='wand'){ p.acc=(p.acc||0)+Math.hypot(p.vx,p.vy); if(p.acc>26){ p.acc=0; wandBlow(p); } return; }
+    if(mode==='giant'){ if(p.giant){ p.giant.x=p.x; p.giant.y=p.y; } return; }
+    const b=hitBubble(p.x,p.y, p.kind==='camera'?28:6); if(b) pop(b); // swiping pops too
+  },
+  up(p){ if(p.giant){ const g=p.giant; g.held=false; g.vy=-.35; g.vx=p.vx*.1; if(inflate) inflate.set(0); } }
+});
+function wandBlow(p){
+  const n=Math.hypot(p.vx,p.vy)>14?2:1;
+  for(let i=0;i<n;i++) bubbles.push(makeBubble({x:p.x+rand(-8,8),y:p.y+rand(-8,8),r:rand(10,30),vx:p.vx*.15+rand(-.6,.6),vy:p.vy*.15-rand(.3,.9),rainbow:Math.random()<.04}));
+  blowSound();
 }
-function drawBubble(b){
-  ctx.save();
-  ctx.fillStyle=bubbleFill(b);
-  ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,Math.PI*2); ctx.fill();
-  ctx.strokeStyle = b.rainbow ? 'rgba(255,255,255,.85)' : `hsla(${b.hue},70%,90%,.7)`;
-  ctx.lineWidth = b.rainbow ? 2.5 : 2;
-  ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,Math.PI*2); ctx.stroke();
-  ctx.fillStyle='rgba(255,255,255,.88)';
-  ctx.beginPath(); ctx.arc(b.x-b.r*0.34,b.y-b.r*0.36,b.r*0.16,0,Math.PI*2); ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,.4)';
-  ctx.beginPath(); ctx.arc(b.x+b.r*0.2,b.y+b.r*0.28,b.r*0.09,0,Math.PI*2); ctx.fill();
+const TIPS={pop:'Touch the bubbles to pop them. Swipe to pop lots at once.',wand:'Drag your finger to blow a stream of bubbles.',giant:'Press and hold to blow a giant bubble. Let go, then pop it.',colours:'Pop the colour you see at the top.'};
+document.querySelectorAll('.mode').forEach(btn=>btn.addEventListener('click',()=>{
+  mode=btn.dataset.mode; document.querySelectorAll('.mode').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+  document.body.classList.toggle('colours',mode==='colours');
+  hint.textContent=TIPS[mode]; hint.style.opacity=1; clearTimeout(hint._t); hint._t=setTimeout(()=>hint.style.opacity=0,4000);
+  if(mode==='colours') nextTarget(false);
+}));
+document.getElementById('pace').addEventListener('input',e=>density=+e.target.value);
+
+/* ---------- drawing ---------- */
+function drawSky(){
+  const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#bfe0fa'); g.addColorStop(.6,'#e6eefc'); g.addColorStop(1,'#f6ebfa');
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  const sg=ctx.createRadialGradient(W*.82,H*.12,0,W*.82,H*.12,Math.max(W,H)*.45); sg.addColorStop(0,'rgba(255,250,225,.85)'); sg.addColorStop(1,'rgba(255,250,225,0)');
+  ctx.fillStyle=sg; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(255,255,255,.55)';
+  for(const c of clouds){ c.x+=c.v/60; if(c.x>1.3) c.x=-.3; const cx=c.x*W, cy=c.y*H, s=c.s*Math.min(W,H)*.12;
+    for(const [dx,dy,r] of [[0,0,1],[.9,.15,.75],[-.85,.2,.7],[.35,-.35,.7]]){ ctx.beginPath(); ctx.ellipse(cx+dx*s,cy+dy*s,s*r*1.3,s*r*.8,0,0,TAU); ctx.fill(); } }
+}
+function drawBubble(b,t){
+  const N=28, pts=[];
+  for(let i=0;i<N;i++){ const a=i/N*TAU, k=1+(0.025+0.07*b.wob)*Math.sin(3*a+t*2.2+b.ph)+0.02*Math.sin(5*a-t*1.7+b.ph); pts.push([b.x+Math.cos(a)*b.r*k,b.y+Math.sin(a)*b.r*k]); }
+  ctx.beginPath(); ctx.moveTo((pts[0][0]+pts[1][0])/2,(pts[0][1]+pts[1][1])/2);
+  for(let i=1;i<=N;i++){ const p=pts[i%N], q=pts[(i+1)%N]; ctx.quadraticCurveTo(p[0],p[1],(p[0]+q[0])/2,(p[1]+q[1])/2); } ctx.closePath();
+  const h=b.rainbow?(t*70)%360:b.h;
+  const g=ctx.createRadialGradient(b.x-b.r*.3,b.y-b.r*.35,b.r*.05,b.x,b.y,b.r*1.05);
+  g.addColorStop(0,`hsla(${h},90%,96%,.55)`); g.addColorStop(.62,`hsla(${h},85%,86%,.16)`); g.addColorStop(.9,`hsla(${(h+40)%360},90%,74%,.42)`); g.addColorStop(1,`hsla(${(h+80)%360},90%,70%,.65)`);
+  ctx.fillStyle=g; ctx.fill();
+  ctx.save(); ctx.clip(); ctx.lineWidth=b.r*.16; ctx.globalCompositeOperation='lighter';
+  for(let k=0;k<3;k++){ const a0=b.spin+t*.35+k*2.1; ctx.strokeStyle=`hsla(${(h+k*110+t*30)%360},95%,72%,${b.rainbow?.35:.2})`; ctx.beginPath(); ctx.arc(b.x,b.y,b.r*.9,a0,a0+1.2); ctx.stroke(); }
   ctx.restore();
+  ctx.strokeStyle=`hsla(${h},70%,97%,.85)`; ctx.lineWidth=1.6; ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.9)'; ctx.beginPath(); ctx.ellipse(b.x-b.r*.36,b.y-b.r*.4,b.r*.2,b.r*.11,-.7,0,TAU); ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.45)'; ctx.beginPath(); ctx.arc(b.x+b.r*.38,b.y+b.r*.34,b.r*.07,0,TAU); ctx.fill();
+  if(mode==='colours' && b.cn===target.n && !b.rainbow){ ctx.strokeStyle=`hsla(${b.h},90%,60%,${.35+.25*Math.sin(t*4)})`; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(b.x,b.y,b.r+6,0,TAU); ctx.stroke(); }
 }
 
-function celebrateStorm(){
-  Sound.rainbowTone();
-  // fill the screen with rising rainbow confetti + spawn extra rainbow bubbles
-  for(let i=0;i<80;i++) storm.push({x:Math.random()*W,y:H+20+Math.random()*H*0.3,
-    vx:(Math.random()*2-1)*1.2, vy:-(2+Math.random()*3), hue:Math.random()*360, r:4+Math.random()*5, rot:Math.random()*6, vr:(Math.random()*2-1)*0.3, life:1});
-  for(let i=0;i<5;i++){ const b=makeBubble(); b.rainbow=true; bubbles.push(b); }
-  const banner=document.getElementById('cheer');
-  if(banner){ banner.textContent='🌈 '+popped+' pops! Rainbow storm! 🌈'; banner.style.opacity='1';
-    setTimeout(()=>banner.style.opacity='0', 2600); }
-}
-function loop(){
-  ctx.clearRect(0,0,W,H);
-  const now=performance.now()/1000;
+let last=performance.now(), T=0;
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt=Math.min(.05,(now-last)/1000), f=dt*60; last=now; T+=dt;
+  drawSky();
   for(const b of bubbles){
-    if(b.pop){
-      b.pop+=0.12; b.r=b.baseR*(1+b.pop*0.6);
-      ctx.save(); ctx.globalAlpha=Math.max(0,1-b.pop);
-      ctx.strokeStyle= b.rainbow ? `hsla(${(now*80)%360},80%,80%,.8)` : `hsla(${b.hue},70%,82%,.8)`;
-      ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,Math.PI*2); ctx.stroke(); ctx.restore();
-    } else {
-      b.y += b.vy;
-      b.x += Math.sin(now*0.8+b.phase)*b.drift;
-      // gentle magnetic assist toward finger/cursor
-      if(mouse.active){ const dx=mouse.x-b.x, dy=mouse.y-b.y, d=Math.hypot(dx,dy);
-        if(d<150 && d>1){ const pull=(1-d/150)*0.6; b.x+=dx/d*pull; b.y+=dy/d*pull; } }
-      if(b.y < -b.r){ Object.assign(b, makeBubble()); }
-      drawBubble(b);
-    }
+    b.wob*=Math.pow(.2,dt); b.spin+=dt*.2;
+    if(b.held){ const max=Math.min(190,Math.min(W,H)*.32); b.r=Math.min(max,b.r+dt*55); b.wob=.5; if(inflate) inflate.set(.05,300+b.r*4); continue; }
+    b.vx*=Math.pow(.6,dt); b.vy+=(-(.25+9/b.r)-b.vy)*dt*.6;
+    b.x+=b.vx*f+Math.sin(T*.8+b.ph)*.25*f; b.y+=b.vy*f;
+    if(b.x<b.r){ b.x=b.r; b.vx=Math.abs(b.vx); } if(b.x>W-b.r){ b.x=W-b.r; b.vx=-Math.abs(b.vx); }
   }
-  bubbles = bubbles.filter(b=> !(b.pop && b.pop>=1));
-  const tc=targetCount();
-  while(bubbles.length<tc) bubbles.push(makeBubble());
-  // if density lowered, let extras rise away naturally (no hard removal)
-
-  for(const s of shards){ s.x+=s.vx; s.y+=s.vy; s.vy+=0.05; s.life-=0.028;
-    ctx.save(); ctx.globalAlpha=Math.max(0,s.life);
-    ctx.fillStyle=`hsl(${s.hue},80%,80%)`;
-    ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2); ctx.fill(); ctx.restore(); }
-  shards=shards.filter(s=>s.life>0);
-  for(const p of storm){ p.x+=p.vx; p.y+=p.vy; p.vy+=0.03; p.rot+=p.vr; p.life-=0.006;
-    ctx.save(); ctx.globalAlpha=Math.max(0,p.life); ctx.translate(p.x,p.y); ctx.rotate(p.rot);
-    ctx.fillStyle=`hsl(${p.hue},85%,68%)`; ctx.fillRect(-p.r/2,-p.r/2,p.r,p.r*0.6); ctx.restore(); }
-  storm=storm.filter(p=>p.life>0 && p.y>-40);
-
-  requestAnimationFrame(loop);
+  for(let i=0;i<bubbles.length;i++) for(let j=i+1;j<bubbles.length;j++){
+    const a=bubbles[i], b=bubbles[j], dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy), m=a.r+b.r;
+    if(d<m&&d>.1){ const push=(m-d)*.03, nx=dx/d, ny=dy/d; if(!a.held){a.vx-=nx*push; a.vy-=ny*push;} if(!b.held){b.vx+=nx*push; b.vy+=ny*push;} a.wob=Math.min(1,a.wob+.04); b.wob=Math.min(1,b.wob+.04); }
+  }
+  if(mode==='pop'||mode==='colours') Kit.pointers.forEach(p=>{ for(const b of bubbles){ const dx=p.x-b.x, dy=p.y-b.y, d=Math.hypot(dx,dy); if(d<170&&d>1){ b.vx+=dx/d*.04; b.vy+=dy/d*.04; } } });
+  bubbles=bubbles.filter(b=>b.y>-b.r*2||b.held);
+  if(bubbles.length>140) bubbles.splice(0,bubbles.length-140);
+  const tc=targetCount(); let free=bubbles.filter(b=>!b.held).length; while(free++<tc) bubbles.push(makeBubble());
+  if(mode==='colours' && !bubbles.some(b=>b.cn===target.n&&!b.rainbow)) bubbles.push(makeBubble({h:target.h,cn:target.n,rainbow:false}));
+  for(const b of bubbles) drawBubble(b,T);
+  for(const r of rings){ r.r+=dt*140; r.a-=dt*2.4; ctx.strokeStyle=r.rainbow?`hsla(${(T*200)%360},90%,75%,${Math.max(0,r.a)})`:`hsla(${r.h},80%,80%,${Math.max(0,r.a)})`; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(r.x,r.y,r.r,0,TAU); ctx.stroke(); }
+  rings=rings.filter(r=>r.a>0);
+  for(const d of drops){ d.x+=d.vx*f; d.y+=d.vy*f; d.vy+=.12*f; d.a-=dt*1.6; ctx.fillStyle=`hsla(${d.h},85%,80%,${Math.max(0,d.a)})`; ctx.beginPath(); ctx.arc(d.x,d.y,d.r,0,TAU); ctx.fill(); }
+  drops=drops.filter(d=>d.a>0);
+  for(const c of confetti){ c.x+=c.vx*f; c.y+=c.vy*f; c.vy+=.08*f; c.rot+=c.vr*f; c.a-=dt*.45; ctx.save(); ctx.globalAlpha=Math.max(0,c.a); ctx.translate(c.x,c.y); ctx.rotate(c.rot); ctx.fillStyle=`hsl(${c.h},85%,66%)`; ctx.fillRect(-c.r/2,-c.r/3,c.r,c.r*.6); ctx.restore(); }
+  confetti=confetti.filter(c=>c.a>0&&c.y<H+40);
 }
-loop();
-
-document.getElementById('pace').addEventListener('input',e=>{ density=+e.target.value; });
-document.getElementById('mute').addEventListener('click',e=>{ e.target.textContent=Sound.toggle()?'🔇':'🔊'; });
-</script>
-<script>
-(function(){ var b=document.getElementById('fsBtn'); if(!b) return;
-  b.addEventListener('click',function(){
-    var d=document.documentElement;
-    if(!document.fullscreenElement && !document.webkitFullscreenElement){
-      (d.requestFullscreen||d.webkitRequestFullscreen||function(){}).call(d);
-    } else { (document.exitFullscreen||document.webkitExitFullscreen||function(){}).call(document); }
-  });
-})();
+requestAnimationFrame(t=>{last=t;frame(t);});
+setTimeout(()=>hint.style.opacity=0,6000);
+Kit.controls();
+}
 </script>
 </body>
 </html>

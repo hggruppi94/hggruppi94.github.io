@@ -4,222 +4,204 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Sound Garden</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#16243f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sensory Play">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
-  :root{ --ink:#eae6f5; --ink-soft:#b7b0d0; --accent:#9d84e0; --panel:rgba(40,34,70,.6); }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-  html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);
-    font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,Roboto,sans-serif;
-    background:radial-gradient(120% 120% at 50% 30%,#2a2450,#161232);
-    user-select:none;-webkit-user-select:none;touch-action:none;}
-  canvas#garden{position:absolute;inset:0;touch-action:none;cursor:pointer;display:block;}
-  #hint{position:absolute;top:14px;left:50%;transform:translateX(-50%);max-width:84%;text-align:center;
-    background:var(--panel);backdrop-filter:blur(8px);border-radius:14px;padding:9px 16px;font-size:13px;
-    box-shadow:0 4px 18px rgba(0,0,0,.3);transition:opacity .6s;}
-  #hint b{color:var(--accent);}
-  #back{position:absolute;bottom:16px;left:16px;background:var(--panel);border:none;border-radius:20px;
-    padding:9px 14px;font-size:13px;color:var(--ink);cursor:pointer;text-decoration:none;
-    box-shadow:0 4px 18px rgba(0,0,0,.3);display:inline-flex;align-items:center;gap:6px;}
-  #mute{position:absolute;bottom:16px;right:16px;background:var(--panel);border:none;border-radius:50%;
-    width:42px;height:42px;font-size:20px;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.3);color:var(--ink);}
-  #bar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;
-    background:var(--panel);backdrop-filter:blur(8px);border-radius:22px;padding:9px 16px;flex-wrap:wrap;justify-content:center;
-    box-shadow:0 4px 18px rgba(0,0,0,.3);font-size:12px;color:var(--ink-soft);}
-  .scale{border:none;background:rgba(255,255,255,.12);color:var(--ink);border-radius:12px;padding:6px 11px;font-size:12px;cursor:pointer;}
-  .scale.sel{background:var(--accent);color:#fff;}
-  #auto{border:none;background:rgba(255,255,255,.12);color:var(--ink);border-radius:12px;padding:6px 11px;font-size:12px;cursor:pointer;}
-  #auto.sel{background:var(--accent);color:#fff;}
-  #fsBtn{position:absolute;bottom:66px;right:16px;background:rgba(255,255,255,.6);border:none;border-radius:50%;
-    width:38px;height:38px;font-size:17px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.14);z-index:50;line-height:1;}
+  /* Sound Garden: a moonlit garden that is also a music loop. Tall flowers sing high, short ones sing low. */
+  :root{ --ink:#eef3ff; --soft:#a8b6d8; --panel:rgba(22,32,64,.72); --pick:#ffd27a;
+    --font: ui-rounded,"Nunito","Varela Round","Segoe UI",system-ui,sans-serif; }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);font-family:var(--font);user-select:none;-webkit-user-select:none;touch-action:none;background:#16243f}
+  canvas#garden{position:fixed;inset:0;display:block;cursor:pointer}
+  .chip{background:var(--panel);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:21px;box-shadow:0 4px 16px rgba(0,0,10,.35);border:1px solid rgba(238,243,255,.12)}
+  #back{position:fixed;top:12px;left:12px;height:42px;padding:0 14px;display:inline-flex;align-items:center;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px}
+  #dock{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:24px;max-width:97vw}
+  .row{display:flex;gap:4px;align-items:center;justify-content:center;flex-wrap:wrap}
+  .b{appearance:none;border:0;background:transparent;color:var(--ink);font:700 13px var(--font);height:44px;min-width:44px;padding:0 12px;border-radius:22px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .b[aria-pressed="true"]{background:var(--ink);color:#16243f}
+  .b .e{font-size:19px}
+  .sep{width:1px;height:26px;background:rgba(238,243,255,.18);margin:0 3px}
+  label.tempo{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--soft);font-weight:700;padding:0 6px}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:90px;height:6px;border-radius:6px;background:linear-gradient(90deg,#3c5a8c,#ffd27a);outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--pick);cursor:pointer}
+  input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--pick);cursor:pointer}
+  .b:focus-visible,#back:focus-visible,input:focus-visible{outline:3px solid var(--pick);outline-offset:2px}
+  #hint{position:fixed;left:50%;top:64px;transform:translateX(-50%);padding:9px 16px;font-size:14px;font-weight:600;color:var(--soft);transition:opacity .6s;text-align:center;max-width:90vw;pointer-events:none}
+  @media (max-width:720px){ .b .t{display:none} label.tempo span{display:none} }
 </style>
-  <link rel="manifest" href="manifest.webmanifest">
-  <meta name="theme-color" content="#b98cd6">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Sensory Play">
-  <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
 </head>
 <body>
-  <button id="fsBtn" title="Full screen">⛶</button>
-
-  <canvas id="garden"></canvas>
-  <div id="hint">Touch the glowing shapes to play <b>tones</b> and grow <b>blooms of light</b>. 🎹</div>
-  <div id="finaleMsg" style="position:absolute;top:60px;left:50%;transform:translateX(-50%);opacity:0;transition:opacity .5s;background:var(--panel);backdrop-filter:blur(8px);border-radius:16px;padding:10px 20px;font-size:16px;font-weight:700;color:var(--accent);box-shadow:0 6px 20px rgba(0,0,0,.3);pointer-events:none;">🌟</div>
-  <a id="back" href="dashboard.html" target="_top" rel="noopener">‹ Menu</a>
-  <div id="bar">
-    <span id="scales" style="display:flex;gap:8px;"></span>
-    <button id="auto" title="Gentle auto-play">✨ Auto</button>
+<canvas id="garden" aria-label="A moonlit music garden. Touch the ground or sky to plant singing flowers. A moonbeam plays them in a loop."></canvas>
+<a id="back" class="chip" href="dashboard.html" target="_top">‹ Menu</a>
+<div id="hint" class="chip">Tap anywhere to plant a flower. Tall flowers sing high, short ones sing low.</div>
+<div id="dock" class="chip">
+  <div class="row" role="group" aria-label="Seeds">
+    <button class="b seed" data-kind="bell" aria-pressed="true"><span class="e">🔔</span><span class="t">Bluebell</span></button>
+    <button class="b seed" data-kind="tulip" aria-pressed="false"><span class="e">🌷</span><span class="t">Tulip</span></button>
+    <button class="b seed" data-kind="puff" aria-pressed="false"><span class="e">🌼</span><span class="t">Puffball</span></button>
+    <button class="b seed" data-kind="shroom" aria-pressed="false"><span class="e">🍄</span><span class="t">Drum mushroom</span></button>
   </div>
-  <button id="mute" title="Sound on/off">🔊</button>
+  <div class="row">
+    <button class="b" id="play" aria-pressed="true"><span class="e">⏸</span><span class="t">Pause</span></button>
+    <label class="tempo"><span>Slow</span><input id="tempo" type="range" min="50" max="130" value="80" aria-label="Speed"><span>Quick</span></label>
+    <span class="sep"></span>
+    <button class="b mood" data-mood="sunny" aria-pressed="true"><span class="t">Sunny</span><span class="e">☀️</span></button>
+    <button class="b mood" data-mood="dreamy" aria-pressed="false"><span class="t">Dreamy</span><span class="e">🌙</span></button>
+    <button class="b mood" data-mood="faraway" aria-pressed="false"><span class="t">Faraway</span><span class="e">🏔️</span></button>
+    <span class="sep"></span>
+    <button class="b" id="surprise"><span class="e">✨</span><span class="t">Surprise garden</span></button>
+    <button class="b" id="wind"><span class="e">🌬️</span><span class="t">Clear</span></button>
+  </div>
+</div>
+<script src="kit.js"></script>
 <script>
-/* ---------------- Audio (soft mallet/bell tones, offline) ---------------- */
-const Sound = (() => {
-  let ctx=null, muted=false, rev=null;
-  function ensure(){ if(!ctx){ ctx=new (window.AudioContext||window.webkitAudioContext)();
-    // simple feedback-delay "reverb" for a dreamy tail
-    rev=ctx.createDelay(); rev.delayTime.value=0.28; const fb=ctx.createGain(); fb.gain.value=0.35;
-    const wet=ctx.createGain(); wet.gain.value=0.35; rev.connect(fb); fb.connect(rev); rev.connect(wet); wet.connect(ctx.destination); ctx._wet=wet; ctx._rev=rev; }
-    if(ctx.state==='suspended') ctx.resume(); }
-  function note(freq){
-    if(muted) return; ensure(); const t=ctx.currentTime;
-    const o=ctx.createOscillator(); o.type='sine'; o.frequency.value=freq;
-    const o2=ctx.createOscillator(); o2.type='triangle'; o2.frequency.value=freq*2.01;
-    const g=ctx.createGain(); g.gain.setValueAtTime(0.0001,t);
-    g.gain.exponentialRampToValueAtTime(0.22,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+1.6);
-    const g2=ctx.createGain(); g2.gain.value=0.08;
-    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(ctx.destination); g.connect(ctx._rev);
-    o.start(t); o2.start(t); o.stop(t+1.7); o2.stop(t+1.7);
-  }
-  return { ensure, note, toggle(){muted=!muted;return muted;} };
-})();
-
-/* ---------------- Canvas ---------------- */
+{
+const A=Kit.Audio, TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a);
 const canvas=document.getElementById('garden'), ctx=canvas.getContext('2d');
-let W,H;
-function resize(){ W=window.innerWidth; H=window.innerHeight; canvas.width=W; canvas.height=H;
-  canvas.style.width=W+'px'; canvas.style.height=H+'px'; layout(); }
-window.addEventListener('resize',resize);
-
-/* musical scales (pentatonic = always pleasant) */
-const SCALES={
-  'Calm':   [261.63,293.66,329.63,392.00,440.00,523.25,587.33,659.25],       // C major pentatonic-ish
-  'Dreamy': [293.66,349.23,392.00,440.00,523.25,587.33,698.46,783.99],       // D
-  'Deep':   [196.00,220.00,261.63,293.66,329.63,392.00,440.00,523.25],       // lower/grounding
+let W,H,DPR,ground,top,colX=[];
+const STEPS=16, PITCHES=12;
+const MOODS={ sunny:{steps:[0,2,4,7,9],base:261.63}, dreamy:{steps:[0,3,5,7,10],base:220}, faraway:{steps:[0,2,3,7,8],base:246.94} };
+let mood='sunny', kind='bell', playing=true, bpm=80, step=-1, stepT=0, beamX=0;
+let flowers=Kit.store.get('garden.flowers',[]), petals=[], pollen=[], flies=[], stars=[];
+const KIND={
+  bell:{hue:220,sat:80,light:72},
+  tulip:{hue:345,sat:78,light:66},
+  puff:{hue:48,sat:95,light:70},
+  shroom:{hue:12,sat:70,light:58}
 };
-let scaleName='Calm';
-
-/* shapes: glowing "seeds" laid out in a soft grid */
-let shapes=[];
-const HUES=[265,290,320,200,175,150,45,15];
 function layout(){
-  shapes=[];
-  const n = Math.min(8, SCALES[scaleName].length);
-  const cols=4, rows=Math.ceil(n/cols);
-  const padX=W*0.14, padY=H*0.24;
-  const gx=(W-2*padX)/(cols-1), gy=rows>1?(H-2*padY)/(rows-1):0;
-  for(let i=0;i<n;i++){ const c=i%cols, r=Math.floor(i/cols);
-    shapes.push({ x:padX+c*gx, y:padY+r*gy, baseR:Math.min(W,H)*0.055,
-      hue:HUES[i%HUES.length], freq:SCALES[scaleName][i], glow:0, pulse:0, sides:3+(i%5) }); }
+  DPR=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight;
+  canvas.width=W*DPR; canvas.height=H*DPR; canvas.style.width=W+'px'; canvas.style.height=H+'px'; ctx.setTransform(DPR,0,0,DPR,0,0);
+  ground=Math.min(H*.8,H-150); top=H*.14;
+  const m=W*.07; colX=[]; for(let i=0;i<STEPS;i++) colX.push(m+(W-m*2)*(i+.5)/STEPS);
+  stars=[]; for(let i=0;i<120;i++) stars.push({x:rand(0,W),y:rand(0,ground*.8),r:rand(.4,1.5),p:rand(0,TAU)});
+  if(!flies.length) for(let i=0;i<18;i++) flies.push({x:rand(0,W),y:rand(top,ground),p:rand(0,TAU)});
 }
-resize();
+addEventListener('resize',layout); layout();
+const save=()=>Kit.store.set('garden.flowers',flowers.map(f=>({c:f.c,p:f.p,k:f.k})));
+flowers=flowers.map(f=>({c:f.c,p:f.p,k:f.k,b:0,grow:1,wob:0}));
 
-let blooms=[];  // expanding light rings when a shape is touched
-let playedSet=new Set(), finaleCooldown=0;
-function trigger(sh){
-  sh.glow=1; sh.pulse=1; Sound.note(sh.freq);
-  playedSet.add(shapes.indexOf(sh));
-  if(playedSet.size>=shapes.length && performance.now()>finaleCooldown){ finaleCooldown=performance.now()+5000; playedSet.clear(); finale(); }
-  blooms.push({x:sh.x,y:sh.y,r:sh.baseR,hue:sh.hue,life:1});
-  // petals of light
-  for(let i=0;i<10;i++){ const a=(i/10)*Math.PI*2;
-    blooms.push({x:sh.x,y:sh.y,r:sh.baseR*0.5,hue:sh.hue,life:1,pvx:Math.cos(a)*1.4,pvy:Math.sin(a)*1.4,petal:true}); }
+/* ---------- sound: each flower is an instrument ---------- */
+function freq(p){ const m=MOODS[mood]; return A.scale(m.steps,p,m.base*.5); }
+function sing(f,soft){
+  const fr=freq(f.p), pan=(colX[f.c]/W)*1.4-.7, g=soft?.6:1;
+  if(f.k==='bell') A.tone(fr*2,{dur:2.4,gain:.09*g,harm:2.76,harmGain:.25,pan});
+  else if(f.k==='tulip') A.tone(fr*2,{type:'triangle',dur:.7,gain:.13*g,attack:.002,harm:4,harmGain:.15,pan});
+  else if(f.k==='puff') A.tone(fr*2,{dur:2.8,gain:.07*g,attack:.12,harm:2,harmGain:.4,pan});
+  else { A.tone(fr*.5,{slide:.6,slideT:.25,dur:.45,gain:.24*g,pan,dry:true}); A.noise({filter:'lowpass',freq:400,dur:.12,gain:.06*g}); }
 }
+A.onUnlock.push(()=>{ A.loopNoise({freq:300,gain:.012}); A.pad([65.41,98],{gain:.012,cutoff:400}); });
 
-function hitTest(x,y){ for(const sh of shapes){ if(Math.hypot(sh.x-x,sh.y-y) < sh.baseR*1.3) return sh; } return null; }
-let lastHit=null;
-function handle(e){ Sound.ensure(); document.getElementById('hint').style.opacity='0';
-  const rect=canvas.getBoundingClientRect(); const pts=e.touches?Array.from(e.touches):[e];
-  for(const t of pts){ const x=t.clientX-rect.left, y=t.clientY-rect.top; const sh=hitTest(x,y);
-    if(sh && sh!==lastHit){ trigger(sh); lastHit=sh; } }
-  e.preventDefault();
-}
-function moveHandle(e){ const rect=canvas.getBoundingClientRect(); const t=e.touches?e.touches[0]:e; if(!t) return;
-  const x=t.clientX-rect.left,y=t.clientY-rect.top; const sh=hitTest(x,y);
-  if(sh && sh!==lastHit){ trigger(sh); lastHit=sh; } else if(!sh){ lastHit=null; } e.preventDefault(); }
-function endHandle(){ lastHit=null; }
-canvas.addEventListener('mousedown',handle);
-canvas.addEventListener('mousemove',e=>{ if(e.buttons) moveHandle(e); });
-window.addEventListener('mouseup',endHandle);
-canvas.addEventListener('touchstart',handle,{passive:false});
-canvas.addEventListener('touchmove',moveHandle,{passive:false});
-canvas.addEventListener('touchend',endHandle);
+/* ---------- planting ---------- */
+const hint=document.getElementById('hint');
+const nearestCol=x=>{ let b=0; for(let i=1;i<STEPS;i++) if(Math.abs(colX[i]-x)<Math.abs(colX[b]-x)) b=i; return b; };
+const pitchFromY=y=>Math.max(0,Math.min(PITCHES-1,Math.round((1-(Math.min(ground-30,Math.max(top,y))-top)/(ground-30-top))*(PITCHES-1))));
+const yFromPitch=p=>ground-30-(p/(PITCHES-1))*(ground-30-top);
+function flowerAt(x,y){ for(let i=flowers.length-1;i>=0;i--){ const f=flowers[i], fx=colX[f.c], fy=yFromPitch(f.p); if(Math.hypot(fx-x,fy-y)<34) return f; } return null; }
+Kit.onPointer(canvas,{
+  down(p){
+    hint.style.opacity=0;
+    const f=flowerAt(p.x,p.y);
+    if(f){ p.flower=f; f.b=1; f.wob=1; sing(f); return; }
+    if(p.kind==='camera'){ if(performance.now()-(Kit._lastPlant||0)<900) return; Kit._lastPlant=performance.now(); }
+    const c=nearestCol(p.x), pt=pitchFromY(p.y);
+    if(flowers.some(o=>o.c===c&&o.p===pt)) return;
+    const nf={c,p:pt,k:kind,b:1,grow:0,wob:1}; flowers.push(nf); p.flower=nf; sing(nf);
+    if(flowers.length>64) flowers.shift();
+    save();
+  },
+  move(p){
+    const f=p.flower; if(!f || p.kind==='camera') return;
+    const pt=pitchFromY(p.y), c=nearestCol(p.x);
+    if(pt!==f.p||c!==f.c){ f.p=pt; f.c=c; f.wob=1; sing(f,true); save(); }
+    f.drag=p.y>ground+10;
+  },
+  up(p){ const f=p.flower; if(f&&f.drag){ flowers.splice(flowers.indexOf(f),1); A.noise({filter:'lowpass',freq:600,dur:.25,gain:.07}); burst(colX[f.c],ground,f.k,10); save(); } }
+});
+function burst(x,y,k,n){ const K=KIND[k]; for(let i=0;i<n;i++) petals.push({x,y,vx:rand(-2,2),vy:rand(-3,-.5),r:rand(3,6),rot:rand(0,6),vr:rand(-.2,.2),h:K.hue+rand(-20,20),a:1}); }
 
-function polygon(cx,cy,r,sides,rot){ ctx.beginPath();
-  for(let i=0;i<=sides;i++){ const a=rot+i/sides*Math.PI*2; const x=cx+Math.cos(a)*r, y=cy+Math.sin(a)*r; i?ctx.lineTo(x,y):ctx.moveTo(x,y); }
-  ctx.closePath(); }
+/* ---------- controls ---------- */
+document.querySelectorAll('.seed').forEach(b=>b.onclick=()=>{ kind=b.dataset.kind; document.querySelectorAll('.seed').forEach(o=>o.setAttribute('aria-pressed',String(o===b))); sing({c:0,p:6,k:kind},true); });
+document.querySelectorAll('.mood').forEach(b=>b.onclick=()=>{ mood=b.dataset.mood; document.querySelectorAll('.mood').forEach(o=>o.setAttribute('aria-pressed',String(o===b))); });
+const playBtn=document.getElementById('play');
+playBtn.onclick=()=>{ playing=!playing; playBtn.setAttribute('aria-pressed',String(playing)); playBtn.innerHTML=playing?'<span class="e">⏸</span><span class="t">Pause</span>':'<span class="e">▶️</span><span class="t">Play</span>'; };
+document.getElementById('tempo').oninput=e=>bpm=+e.target.value;
+document.getElementById('wind').onclick=()=>{ for(const f of flowers) burst(colX[f.c],yFromPitch(f.p),f.k,6); flowers=[]; save(); A.noise({filter:'bandpass',freq:500,sweep:1800,q:.6,dur:1.6,gain:.14}); };
+document.getElementById('surprise').onclick=()=>{
+  flowers=[]; const kinds=['bell','tulip','puff'];
+  const melody=[0,2,4,2,5,4,2,0,7,5,4,2,4,5,4,2]; // a gentle wave
+  for(let c=0;c<STEPS;c++){ if(c%2===1&&Math.random()<.4) continue; flowers.push({c,p:Math.min(PITCHES-1,melody[c]+3),k:kinds[(c>>2)%3],b:0,grow:0,wob:0}); }
+  for(let c=0;c<STEPS;c+=4) flowers.push({c,p:0,k:'shroom',b:0,grow:0,wob:0});
+  save(); [0,2,4,7].forEach((s,k)=>A.tone(A.note(s+5,261.63),{when:k*.06,dur:.8,gain:.06}));
+};
 
-function finale(){
-  // play a soft chord across all shapes, each blooming
-  shapes.forEach((sh,i)=>{ setTimeout(()=>{ sh.glow=1; sh.pulse=1.3; Sound.note(sh.freq);
-    blooms.push({x:sh.x,y:sh.y,r:sh.baseR*1.4,hue:sh.hue,life:1});
-    for(let k=0;k<14;k++){ const a=(k/14)*Math.PI*2; blooms.push({x:sh.x,y:sh.y,r:sh.baseR*0.5,hue:sh.hue,life:1,pvx:Math.cos(a)*2,pvy:Math.sin(a)*2,petal:true}); }
-  }, i*90); });
-  const banner=document.getElementById('finaleMsg');
-  if(banner){ banner.textContent='🌟 Full bloom! 🌟'; banner.style.opacity='1'; setTimeout(()=>banner.style.opacity='0',2800); }
-}
-function draw(){
-  ctx.clearRect(0,0,W,H);
-  const now=performance.now()/1000;
-
-  // blooms (behind shapes)
-  for(const b of blooms){
-    if(b.petal){ b.x+=b.pvx; b.y+=b.pvy; b.pvx*=0.97; b.pvy*=0.97; }
-    b.r += b.petal?1.2:3.2; b.life-=0.02;
-    ctx.save(); ctx.globalAlpha=Math.max(0,b.life)*0.5;
-    const g=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,b.r);
-    g.addColorStop(0,`hsla(${b.hue},90%,75%,.6)`); g.addColorStop(1,`hsla(${b.hue},90%,70%,0)`);
-    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,Math.PI*2); ctx.fill(); ctx.restore();
+/* ---------- drawing ---------- */
+function drawFlower(f,t){
+  const x=colX[f.c], y=yFromPitch(f.p), K=KIND[f.k], g=f.grow, b=f.b;
+  const sway=Math.sin(t*1.2+f.c)*6*(1-y/ground)+f.wob*Math.sin(t*14)*8;
+  const hy=ground-(ground-y)*g, hx=x+sway*g;
+  if(f.k!=='shroom'){
+    ctx.strokeStyle='#3f8d6b'; ctx.lineWidth=4; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(x,ground+4); ctx.quadraticCurveTo(x+sway*.2,(ground+hy)/2,hx,hy); ctx.stroke();
+    if(g>.5){ ctx.fillStyle='#4fa77d'; ctx.beginPath(); ctx.ellipse(x+(hx-x)*.4+9,(ground+hy)/2+12,11,5,-.5,0,TAU); ctx.fill(); }
+  } else {
+    ctx.fillStyle='#efe6da'; ctx.beginPath(); ctx.roundRect?ctx.roundRect(hx-6,hy,12,ground-hy+4,5):ctx.rect(hx-6,hy,12,ground-hy+4); ctx.fill();
   }
-  blooms=blooms.filter(b=>b.life>0);
-
-  // shapes
-  for(const sh of shapes){
-    sh.glow*=0.94; sh.pulse*=0.90;
-    const r=sh.baseR*(1+sh.pulse*0.25);
-    const rot=now*0.2 + sh.hue;
-    // halo
-    ctx.save();
-    const halo=ctx.createRadialGradient(sh.x,sh.y,0,sh.x,sh.y,r*2.4);
-    halo.addColorStop(0,`hsla(${sh.hue},85%,70%,${0.25+sh.glow*0.5})`);
-    halo.addColorStop(1,`hsla(${sh.hue},85%,70%,0)`);
-    ctx.fillStyle=halo; ctx.beginPath(); ctx.arc(sh.x,sh.y,r*2.4,0,Math.PI*2); ctx.fill();
-    ctx.restore();
-    // body
-    ctx.save();
-    const grad=ctx.createRadialGradient(sh.x-r*0.3,sh.y-r*0.3,r*0.2,sh.x,sh.y,r);
-    grad.addColorStop(0,`hsl(${sh.hue},90%,${72+sh.glow*15}%)`);
-    grad.addColorStop(1,`hsl(${sh.hue},75%,${52+sh.glow*10}%)`);
-    ctx.fillStyle=grad; ctx.strokeStyle=`hsla(${sh.hue},90%,88%,.85)`; ctx.lineWidth=2;
-    polygon(sh.x,sh.y,r,sh.sides,rot); ctx.fill(); ctx.stroke();
-    // inner sparkle
-    ctx.fillStyle='rgba(255,255,255,.85)';
-    ctx.beginPath(); ctx.arc(sh.x-r*0.28,sh.y-r*0.3,r*0.14,0,Math.PI*2); ctx.fill();
-    ctx.restore();
-  }
-  requestAnimationFrame(draw);
+  if(g<.35) return;
+  const s=(10+12*g)*(1+.35*b), col=`hsl(${K.hue},${K.sat}%,${K.light+b*14}%)`;
+  if(b>.02){ const gl=ctx.createRadialGradient(hx,hy,0,hx,hy,s*3.5); gl.addColorStop(0,`hsla(${K.hue},100%,75%,${b*.55})`); gl.addColorStop(1,'rgba(0,0,0,0)'); ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(hx,hy,s*3.5,0,TAU); ctx.fill(); }
+  ctx.save(); ctx.translate(hx,hy);
+  if(f.k==='bell'){ ctx.rotate(.5); ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(-s*.7,0); ctx.quadraticCurveTo(-s*.75,-s*1.1,0,-s*1.1); ctx.quadraticCurveTo(s*.75,-s*1.1,s*.7,0); ctx.lineTo(s*.95,s*.35); ctx.lineTo(s*.35,s*.1); ctx.lineTo(0,s*.4); ctx.lineTo(-s*.35,s*.1); ctx.lineTo(-s*.95,s*.35); ctx.closePath(); ctx.fill(); }
+  else if(f.k==='tulip'){ ctx.fillStyle=col; for(const a of [-.45,0,.45]){ ctx.save(); ctx.rotate(a); ctx.beginPath(); ctx.ellipse(0,-s*.6,s*.45,s*.85,0,0,TAU); ctx.fill(); ctx.restore(); } }
+  else if(f.k==='puff'){ for(let i=0;i<14;i++){ const a=i/14*TAU+t*.2; ctx.strokeStyle=`hsla(${K.hue},90%,85%,.85)`; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(Math.cos(a)*s,Math.sin(a)*s); ctx.stroke(); ctx.fillStyle=col; ctx.beginPath(); ctx.arc(Math.cos(a)*s,Math.sin(a)*s,2.6,0,TAU); ctx.fill(); }
+    ctx.fillStyle=`hsl(${K.hue},90%,60%)`; ctx.beginPath(); ctx.arc(0,0,s*.3,0,TAU); ctx.fill(); }
+  else { ctx.fillStyle=col; ctx.beginPath(); ctx.ellipse(0,0,s*1.2,s*.8,0,Math.PI,0); ctx.fill(); ctx.fillStyle='rgba(255,255,255,.85)'; for(const [dx,dy,r] of [[-.5,-.4,.18],[.3,-.55,.14],[.6,-.2,.1]]){ ctx.beginPath(); ctx.arc(dx*s,dy*s,r*s,0,TAU); ctx.fill(); } }
+  ctx.restore();
 }
-draw();
-
-/* gentle auto-play — plays a slow soothing sequence on its own */
-let autoOn=false, autoTimer=null, autoI=0;
-function autoStep(){ if(!autoOn) return;
-  const order=[0,2,4,1,3,5,6,7].filter(i=>i<shapes.length);
-  const sh=shapes[order[autoI%order.length]]; autoI++;
-  if(sh) trigger(sh);
-  autoTimer=setTimeout(autoStep, 900+Math.random()*500);
+let last=performance.now(), T=0;
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt=Math.min(.05,(now-last)/1000); last=now; T+=dt;
+  // sky, moon, stars
+  const sg=ctx.createLinearGradient(0,0,0,ground); sg.addColorStop(0,'#0d1630'); sg.addColorStop(1,'#26406b'); ctx.fillStyle=sg; ctx.fillRect(0,0,W,ground);
+  for(const s of stars){ ctx.fillStyle=`rgba(235,240,255,${.35+.35*Math.sin(T*1.3+s.p)})`; ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,TAU); ctx.fill(); }
+  const mx=W*.86, my=H*.13, mr=Math.min(W,H)*.05; const mg=ctx.createRadialGradient(mx,my,0,mx,my,mr*5); mg.addColorStop(0,'rgba(255,245,215,.35)'); mg.addColorStop(1,'rgba(255,245,215,0)'); ctx.fillStyle=mg; ctx.beginPath(); ctx.arc(mx,my,mr*5,0,TAU); ctx.fill();
+  ctx.fillStyle='#fff4dc'; ctx.beginPath(); ctx.arc(mx,my,mr,0,TAU); ctx.fill();
+  // far hills
+  ctx.fillStyle='#1d3357'; ctx.beginPath(); ctx.moveTo(0,ground); for(let x=0;x<=W;x+=30) ctx.lineTo(x,ground-H*.08-Math.sin(x*.006)*H*.04-Math.sin(x*.017+1)*H*.015); ctx.lineTo(W,ground); ctx.fill();
+  // step clock
+  if(playing){ stepT+=dt*bpm/60*2; if(stepT>=1){ stepT-=1; step=(step+1)%STEPS; for(const f of flowers) if(f.c===step&&f.grow>.6){ f.b=1; sing(f); for(let i=0;i<5;i++) pollen.push({x:colX[f.c],y:yFromPitch(f.p),vx:rand(-.6,.6),vy:rand(-1.2,-.3),a:1,h:KIND[f.k].hue}); } } }
+  const tx=step<0?colX[0]:colX[step]+(colX[1]-colX[0])*Math.min(1,stepT); beamX+=(tx-beamX)*Math.min(1,dt*12);
+  // moonbeam playhead
+  if(playing||step>=0){ const bw=(colX[1]-colX[0])*.9, bg=ctx.createLinearGradient(beamX-bw,0,beamX+bw,0); bg.addColorStop(0,'rgba(255,240,200,0)'); bg.addColorStop(.5,'rgba(255,240,200,.13)'); bg.addColorStop(1,'rgba(255,240,200,0)'); ctx.fillStyle=bg; ctx.fillRect(beamX-bw,0,bw*2,ground); }
+  // ground
+  const gg=ctx.createLinearGradient(0,ground,0,H); gg.addColorStop(0,'#21452f'); gg.addColorStop(1,'#10241a'); ctx.fillStyle=gg; ctx.fillRect(0,ground,W,H-ground);
+  ctx.fillStyle='#2a5a3c'; for(let x=0;x<W;x+=7){ const hh=6+Math.sin(x*.7)*4+Math.sin(T*1.5+x*.05)*2; ctx.fillRect(x,ground-hh+2,2,hh); }
+  for(let i=0;i<STEPS;i++){ ctx.fillStyle=i===step?'rgba(255,230,160,.9)':i%4===0?'rgba(200,220,255,.35)':'rgba(200,220,255,.16)'; ctx.beginPath(); ctx.arc(colX[i],ground+14,i%4===0?4:3,0,TAU); ctx.fill(); }
+  // flowers
+  for(const f of flowers){ f.grow=Math.min(1,f.grow+dt*1.8); f.b*=Math.pow(.08,dt); f.wob*=Math.pow(.05,dt); drawFlower(f,T); if(f.drag){ ctx.fillStyle='rgba(255,140,140,.5)'; ctx.font='600 14px ui-rounded,sans-serif'; ctx.textAlign='center'; ctx.fillText('let go to pick',colX[f.c],ground+36); } }
+  // pollen, petals, fireflies
+  ctx.globalCompositeOperation='lighter';
+  for(const p of pollen){ p.x+=p.vx; p.y+=p.vy; p.a-=dt*.7; ctx.fillStyle=`hsla(${p.h},100%,80%,${Math.max(0,p.a)})`; ctx.beginPath(); ctx.arc(p.x,p.y,2,0,TAU); ctx.fill(); }
+  pollen=pollen.filter(p=>p.a>0);
+  for(const f of flies){ f.x+=Math.sin(T*.4+f.p*3)*.4; f.y+=Math.cos(T*.3+f.p*2)*.3; if(f.x<0)f.x=W; if(f.x>W)f.x=0; const on=.3+.7*Math.max(0,Math.sin(T*1.6+f.p));
+    const g=ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,12); g.addColorStop(0,`rgba(255,220,120,${on*.7})`); g.addColorStop(1,'rgba(255,220,120,0)'); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(f.x,f.y,12,0,TAU); ctx.fill(); }
+  ctx.globalCompositeOperation='source-over';
+  for(const p of petals){ p.x+=p.vx+1.2; p.y+=p.vy; p.vy+=.04; p.rot+=p.vr; p.a-=dt*.4; ctx.save(); ctx.globalAlpha=Math.max(0,p.a); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.fillStyle=`hsl(${p.h},75%,72%)`; ctx.beginPath(); ctx.ellipse(0,0,p.r,p.r*.5,0,0,TAU); ctx.fill(); ctx.restore(); }
+  petals=petals.filter(p=>p.a>0);
+  if(!flowers.length){ ctx.fillStyle='rgba(200,215,245,.55)'; ctx.font='600 18px ui-rounded,"Nunito",sans-serif'; ctx.textAlign='center'; ctx.fillText('The garden is empty. Tap to plant, or try Surprise garden.',W/2,H*.45); }
 }
-document.getElementById('auto').addEventListener('click',e=>{ autoOn=!autoOn; e.target.classList.toggle('sel',autoOn);
-  Sound.ensure(); if(autoOn){ autoI=0; autoStep(); } else if(autoTimer){ clearTimeout(autoTimer); } });
-
-/* scale picker */
-const scEl=document.getElementById('scales');
-Object.keys(SCALES).forEach((name,i)=>{ const b=document.createElement('button'); b.className='scale'+(i===0?' sel':'');
-  b.textContent=name; b.addEventListener('click',()=>{ scaleName=name; layout();
-    document.querySelectorAll('.scale').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); });
-  scEl.appendChild(b); });
-
-document.getElementById('mute').addEventListener('click',e=>{ e.target.textContent=Sound.toggle()?'🔇':'🔊'; });
-</script>
-<script>
-(function(){ var b=document.getElementById('fsBtn'); if(!b) return;
-  b.addEventListener('click',function(){
-    var d=document.documentElement;
-    if(!document.fullscreenElement && !document.webkitFullscreenElement){
-      (d.requestFullscreen||d.webkitRequestFullscreen||function(){}).call(d);
-    } else { (document.exitFullscreen||document.webkitExitFullscreen||function(){}).call(document); }
-  });
-})();
+requestAnimationFrame(t=>{last=t;loop(t);});
+setTimeout(()=>hint.style.opacity=0,6500);
+Kit.camColor='rgba(255,230,160,1)';
+Kit.controls({panel:'rgba(22,32,64,.72)',ink:'#eef3ff',onInk:'#16243f'});
+}
 </script>
 </body>
 </html>
