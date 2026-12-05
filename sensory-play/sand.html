@@ -4,343 +4,262 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Liquid Sand</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#d9b98a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sensory Play">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
-  :root{ --ink:#5a4a38; --ink-soft:#a3927a; --accent:#d0a86a; --panel:rgba(255,252,245,.82); }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-  html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);
-    font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,Roboto,sans-serif;
-    background:#f3e7d0;user-select:none;-webkit-user-select:none;touch-action:none;}
-  canvas#sand{position:absolute;inset:0;touch-action:none;cursor:crosshair;display:block;}
-  #hint{position:absolute;top:14px;left:50%;transform:translateX(-50%);max-width:84%;text-align:center;
-    background:var(--panel);backdrop-filter:blur(8px);border-radius:14px;padding:9px 16px;font-size:13px;
-    box-shadow:0 4px 14px rgba(150,120,70,.16);transition:opacity .6s;}
-  #hint b{color:var(--accent);}
-  #back{position:absolute;top:14px;left:16px;background:var(--panel);border:none;border-radius:20px;
-    padding:9px 14px;font-size:13px;color:var(--ink);cursor:pointer;text-decoration:none;
-    box-shadow:0 3px 10px rgba(150,120,70,.16);display:inline-flex;align-items:center;gap:6px;}
-  #found{position:absolute;top:14px;right:16px;background:var(--panel);backdrop-filter:blur(8px);
-    border-radius:20px;padding:7px 14px;font-size:14px;font-weight:600;color:var(--accent);
-    box-shadow:0 3px 10px rgba(150,120,70,.16);}
-  #bar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;
-    background:var(--panel);backdrop-filter:blur(8px);border-radius:22px;padding:9px 16px;flex-wrap:wrap;
-    justify-content:center;max-width:94%;box-shadow:0 4px 14px rgba(150,120,70,.16);font-size:12px;color:var(--ink-soft);}
-  #bar .grp{display:flex;align-items:center;gap:8px;}
-  .swatch{width:26px;height:26px;border-radius:50%;border:3px solid #fff;cursor:pointer;
-    box-shadow:0 2px 5px rgba(0,0,0,.12);transition:transform .1s;}
-  .swatch:active{transform:scale(.85);} .swatch.sel{outline:3px solid var(--accent);outline-offset:2px;}
-  .stamp{border:none;background:rgba(255,255,255,.7);border-radius:12px;padding:6px 9px;font-size:17px;cursor:pointer;line-height:1;}
-  .stamp.sel{background:#fff;outline:2px solid var(--accent);}
-  #smooth{border:none;background:var(--accent);color:#fff;border-radius:14px;padding:7px 12px;font-size:12px;font-weight:600;cursor:pointer;}
-  #smooth:active{transform:scale(.95);}
-  input[type=range]{-webkit-appearance:none;appearance:none;width:90px;height:6px;border-radius:6px;
-    background:linear-gradient(90deg,#e5cfa0,#d0a86a);outline:none;}
-  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:19px;height:19px;border-radius:50%;
-    background:#fff;border:3px solid var(--accent);cursor:pointer;box-shadow:0 2px 5px rgba(0,0,0,.15);}
-  input[type=range]::-moz-range-thumb{width:19px;height:19px;border-radius:50%;background:#fff;border:3px solid var(--accent);cursor:pointer;}
-  #mute{position:absolute;bottom:70px;right:16px;background:var(--panel);border:none;border-radius:50%;
-    width:42px;height:42px;font-size:20px;cursor:pointer;box-shadow:0 3px 10px rgba(150,120,70,.16);}
-  #fsBtn{position:absolute;bottom:120px;right:16px;background:rgba(255,255,255,.6);border:none;border-radius:50%;
-    width:38px;height:38px;font-size:17px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.14);z-index:50;line-height:1;}
+  /* Liquid Sand: a real sand tray. Warm wood frame, lit sand you can dig to the blue bottom. */
+  :root{ --ink:#4b3a28; --soft:#8a7458; --panel:rgba(255,250,240,.86); --pick:#b9772e;
+    --font: ui-rounded,"Nunito","Varela Round","Segoe UI",system-ui,sans-serif; }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);font-family:var(--font);user-select:none;-webkit-user-select:none;touch-action:none;background:#7a5634}
+  canvas#tray{position:fixed;inset:0;display:block;cursor:crosshair}
+  .chip{background:var(--panel);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:21px;box-shadow:0 3px 14px rgba(60,35,10,.25)}
+  #back{position:fixed;top:12px;left:12px;height:42px;padding:0 14px;display:inline-flex;align-items:center;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px;z-index:5}
+  #found{position:fixed;top:12px;left:50%;transform:translateX(-50%);height:42px;padding:0 16px;display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px;z-index:5}
+  #cheer{position:fixed;top:30%;left:50%;transform:translate(-50%,-50%);font-weight:800;font-size:clamp(20px,3.6vw,30px);color:#fff;text-shadow:0 2px 12px rgba(60,30,0,.6);opacity:0;transition:opacity .5s;pointer-events:none;text-align:center;z-index:5}
+  #cheer.on{opacity:1}
+  #dock{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:24px;max-width:97vw;z-index:5}
+  .row{display:flex;gap:4px;align-items:center;justify-content:center;flex-wrap:wrap}
+  .tool{appearance:none;border:0;background:transparent;color:var(--ink);font:700 13px var(--font);height:44px;min-width:44px;padding:0 11px;border-radius:22px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .tool[aria-pressed="true"]{background:var(--ink);color:#fff}
+  .tool .e{font-size:19px}
+  .sep{width:1px;height:26px;background:rgba(75,58,40,.18);margin:0 3px}
+  .sw{width:30px;height:30px;border-radius:50%;border:3px solid #fff;cursor:pointer;box-shadow:0 2px 5px rgba(0,0,0,.18);padding:0}
+  .sw[aria-pressed="true"]{outline:3px solid var(--pick);outline-offset:2px}
+  .fig{appearance:none;border:0;background:rgba(255,255,255,.6);font-size:22px;width:44px;height:44px;border-radius:12px;cursor:pointer;line-height:1}
+  .fig[aria-pressed="true"]{background:#fff;outline:3px solid var(--pick)}
+  #figs{display:none} body.figures #figs{display:flex}
+  label.size{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--soft);font-weight:700;padding:0 6px}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:84px;height:6px;border-radius:6px;background:linear-gradient(90deg,#e7cfa2,#b9772e);outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--pick);cursor:pointer}
+  input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--pick);cursor:pointer}
+  .tool:focus-visible,.sw:focus-visible,.fig:focus-visible,#back:focus-visible,input:focus-visible{outline:3px solid #f2b84b;outline-offset:2px}
+  #hint{position:fixed;left:50%;top:64px;transform:translateX(-50%);padding:9px 16px;font-size:14px;font-weight:600;color:var(--soft);transition:opacity .6s;text-align:center;max-width:90vw;pointer-events:none;z-index:5}
+  @media (max-width:700px){ .tool .t{display:none} label.size span{display:none} }
 </style>
-  <link rel="manifest" href="manifest.webmanifest">
-  <meta name="theme-color" content="#b98cd6">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Sensory Play">
-  <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
 </head>
 <body>
-  <button id="fsBtn" title="Full screen">⛶</button>
-
-  <canvas id="sand"></canvas>
-  <div id="hint">Drag to <b>dig</b> through the sand — uncover buried <b>treasures</b> and a color beneath. Tap to <b>stamp</b>, or rake zen lines. Look for the glow. 🌊</div>
-  <div id="surprise" style="position:absolute;top:64px;left:50%;transform:translateX(-50%);opacity:0;transition:opacity .5s;background:rgba(255,255,255,.9);backdrop-filter:blur(8px);border-radius:16px;padding:10px 20px;font-size:16px;font-weight:700;color:#c47ab0;box-shadow:0 6px 20px rgba(150,120,70,.2);pointer-events:none;">✨</div>
-  <a id="back" href="dashboard.html" target="_top" rel="noopener">‹ Menu</a>
-  <div id="found">🔎 0</div>
-  <div id="bar">
-    <span class="grp" id="swatches"></span>
-    <span class="grp">🖌️<input id="brush" type="range" min="2" max="8" value="3"></span>
-    <span class="grp" id="stamps"></span>
-    <button class="stamp" id="rake" title="Zen rake">🧹</button>
-    <button id="undo" title="Undo">↶</button>
-    <button id="smooth">Smooth over</button>
+<canvas id="tray" aria-label="A sand tray. Dig, rake, pour and smooth the sand, add water, and place little figures."></canvas>
+<a id="back" class="chip" href="dashboard.html" target="_top">‹ Menu</a>
+<div id="found" class="chip" aria-live="polite"><span aria-hidden="true">💎</span><span id="num">0</span><span style="font-weight:600;color:var(--soft);font-size:13px">found</span></div>
+<div id="hint" class="chip">Dig all the way down to find the blue water and hidden treasures.</div>
+<div id="cheer" aria-live="polite"></div>
+<div id="dock" class="chip">
+  <div class="row" role="toolbar" aria-label="Sand tools">
+    <button class="tool" data-tool="dig" aria-pressed="true"><span class="e">✋</span><span class="t">Dig</span></button>
+    <button class="tool" data-tool="rake" aria-pressed="false"><span class="e">🪮</span><span class="t">Rake</span></button>
+    <button class="tool" data-tool="pour" aria-pressed="false"><span class="e">⏳</span><span class="t">Pour</span></button>
+    <button class="tool" data-tool="smooth" aria-pressed="false"><span class="e">🫳</span><span class="t">Smooth</span></button>
+    <button class="tool" data-tool="water" aria-pressed="false"><span class="e">💧</span><span class="t">Water</span></button>
+    <button class="tool" data-tool="figures" aria-pressed="false"><span class="e">🐢</span><span class="t">Figures</span></button>
+    <span class="sep"></span>
+    <label class="size"><span>Small</span><input id="size" type="range" min="5" max="22" value="10" aria-label="Hand size"><span>Big</span></label>
+    <span class="sep"></span>
+    <button class="tool" id="undo" title="Undo"><span class="e">↶</span><span class="t">Undo</span></button>
+    <button class="tool" id="fresh" title="Fresh sand"><span class="e">🌬️</span><span class="t">Fresh sand</span></button>
   </div>
-  <button id="mute" title="Sound on/off">🔊</button>
+  <div class="row" id="sands" role="group" aria-label="Sand colour"></div>
+  <div class="row" id="figs" role="group" aria-label="Figures to place"></div>
+</div>
+<script src="kit.js"></script>
 <script>
-/* ---------------- Audio ---------------- */
-const Sound = (() => {
-  let ctx=null, muted=false, src=null, g=null;
-  function ensure(){ if(!ctx) ctx=new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state==='suspended') ctx.resume(); }
-  function startShh(){ if(muted||src) return; ensure();
-    const dur=2, buf=ctx.createBuffer(1,ctx.sampleRate*dur,ctx.sampleRate), d=buf.getChannelData(0);
-    for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*0.5;
-    src=ctx.createBufferSource(); src.buffer=buf; src.loop=true;
-    const bp=ctx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=2600; bp.Q.value=0.6;
-    const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=5000;
-    g=ctx.createGain(); g.gain.value=0; src.connect(bp); bp.connect(lp); lp.connect(g); g.connect(ctx.destination); src.start(); }
-  function setIntensity(v){ if(g) g.gain.linearRampToValueAtTime(muted?0:Math.min(0.16,v*0.16),ctx.currentTime+0.05); }
-  // wind-chime cluster for smoothing
-  function chimes(){ if(muted) return; ensure(); const t=ctx.currentTime; const notes=[659,784,988,1175,1319];
-    notes.forEach((f,i)=>{ const s=t+i*0.06+Math.random()*0.02; const o=ctx.createOscillator(); o.type='sine'; o.frequency.value=f;
-      const gg=ctx.createGain(); gg.gain.setValueAtTime(0.0001,s); gg.gain.exponentialRampToValueAtTime(0.12,s+0.02);
-      gg.gain.exponentialRampToValueAtTime(0.0001,s+0.7); o.connect(gg); gg.connect(ctx.destination); o.start(s); o.stop(s+0.72); }); }
-  // sparkly reveal for treasures
-  function reveal(){ if(muted) return; ensure(); const t=ctx.currentTime; const notes=[784,1047,1319,1568];
-    notes.forEach((f,i)=>{ const s=t+i*0.05; const o=ctx.createOscillator(); o.type='triangle'; o.frequency.value=f;
-      const gg=ctx.createGain(); gg.gain.setValueAtTime(0.0001,s); gg.gain.exponentialRampToValueAtTime(0.18,s+0.02);
-      gg.gain.exponentialRampToValueAtTime(0.0001,s+0.5); o.connect(gg); gg.connect(ctx.destination); o.start(s); o.stop(s+0.52); }); }
-  function tap(){ if(muted) return; ensure(); const t=ctx.currentTime; const o=ctx.createOscillator(); o.type='sine';
-    o.frequency.setValueAtTime(360,t); o.frequency.exponentialRampToValueAtTime(560,t+0.06); const gg=ctx.createGain();
-    gg.gain.setValueAtTime(0.14,t); gg.gain.exponentialRampToValueAtTime(0.001,t+0.18); o.connect(gg); gg.connect(ctx.destination); o.start(t); o.stop(t+0.2); }
-  return { ensure,startShh,setIntensity,chimes,reveal,tap, toggle(){muted=!muted;if(muted&&g)g.gain.value=0;return muted;} };
-})();
+{
+const A=Kit.Audio, TAU=Math.PI*2, rand=(a,b)=>a+Math.random()*(b-a);
+const canvas=document.getElementById('tray'), ctx=canvas.getContext('2d');
+const off=document.createElement('canvas'), octx=off.getContext('2d');
+let W,H,DPR,C,gw,gh,h,wet,grain,img,frame,undoStack=[];
+const SANDS=[ {n:'Beach',c:[232,204,152]}, {n:'Pink',c:[238,190,190]}, {n:'Moon',c:[196,202,214]}, {n:'Mint',c:[188,222,198]}, {n:'Lilac',c:[214,196,232]}, {n:'Night',c:[96,92,120]} ];
+let sand=SANDS[0].c, tool='dig', brush=10, found=0, treasures=[], figures=[], figPick='🐢', grains=[];
+const FIGS=['🐢','🌳','🏠','🐚','⭐','🦋','🪨','🐟','🦖','🌼','🧸','🚗','🐶','🐱','🧚','🏰','🌈','❤️'];
 
-/* ---------------- Height-field sand + layer beneath + treasures ---------------- */
-const canvas=document.getElementById('sand'), ctx=canvas.getContext('2d');
-let W,H,cols,rows,cell=8, height=null, buf=null, bctx=null, img=null;
-let topColor={r:214,g:184,b:120};       // surface sand
-let underColor={r:196,g:174,b:220};     // revealed beneath (lilac default)
-const LIGHT={x:-0.6,y:-0.7};
-let brushR=3, stampMode=null, rakeMode=false, foundCount=0;
-let treasures=[]; // {c,r,emoji,found}
-let sparkles=[];  // finger-trail sparkle particles
-let undoStack=[]; // snapshots of height for undo (capped)
-/* ===== Secret surprise system ===== */
-let confetti=[], fireworks=[], character=null, bloom=0, digTotal=0, stampLog=[], surpriseCooldown=0;
-function addSound_fanfare(){ // happy ascending fanfare
-  const A=Sound; if(!A) return; A.reveal&&A.reveal();
+function layout(){
+  DPR=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight;
+  canvas.width=W*DPR; canvas.height=H*DPR; canvas.style.width=W+'px'; canvas.style.height=H+'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  frame=Math.round(Math.min(W,H)*.035)+6;
+  C=Math.max(3,Math.round(Math.sqrt((W*H)/110000)));      // cell size keeps the grid around 110k cells
+  gw=Math.ceil((W-frame*2)/C); gh=Math.ceil((H-frame*2)/C);
+  off.width=gw; off.height=gh; img=octx.createImageData(gw,gh);
+  freshSand(false);
 }
-function celebrate(kind){
-  if(surpriseCooldown>performance.now()) return;
-  surpriseCooldown=performance.now()+2500;
-  if(kind==='character'){
-    character={x:W/2,y:H+60,ty:H*0.55,vy:-6,emoji:['🦀','🧜','🐙','🐢'][Math.floor(Math.random()*4)],life:1,t:0};
-    Sound.reveal&&Sound.reveal();
-  } else if(kind==='confetti'){
-    for(let i=0;i<120;i++) confetti.push({x:Math.random()*W,y:-20-Math.random()*H*0.3,
-      vx:(Math.random()*2-1)*2,vy:2+Math.random()*3,r:4+Math.random()*5,hue:Math.random()*360,rot:Math.random()*6,vr:(Math.random()*2-1)*0.3,life:1});
-    Sound.chimes&&Sound.chimes();
-  } else if(kind==='fireworks'){
-    for(let f=0;f<3;f++) setTimeout(()=>{ const fx=W*(0.25+Math.random()*0.5), fy=H*(0.25+Math.random()*0.3), hue=Math.random()*360;
-      for(let i=0;i<40;i++){ const a=(i/40)*Math.PI*2, sp=2+Math.random()*3;
-        fireworks.push({x:fx,y:fy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,hue,life:1,r:2+Math.random()*2}); }
-      Sound.reveal&&Sound.reveal();
-    }, f*450);
-  } else if(kind==='bloom'){
-    bloom=1; Sound.chimes&&Sound.chimes();
-  }
-  const banner=document.getElementById('surprise');
-  const msgs={character:'✨ A friend appeared! ✨',confetti:'🎉 Sandy celebration! 🎉',fireworks:'🎆 Magic moment! 🎆',bloom:'🌸 Colors bloom! 🌸'};
-  if(banner){ banner.textContent=msgs[kind]||'✨ Surprise! ✨'; banner.style.opacity='1';
-    setTimeout(()=>{ banner.style.opacity='0'; }, 2600); }
+function freshSand(sound){
+  h=new Float32Array(gw*gh); wet=new Float32Array(gw*gh); grain=new Float32Array(gw*gh);
+  for(let y=0;y<gh;y++) for(let x=0;x<gw;x++){ const i=y*gw+x;
+    h[i]=.62+.04*Math.sin(x*.05+y*.03)+.03*Math.sin(x*.013-y*.021); grain[i]=Math.random()*.08-.04; }
+  treasures=[]; const n=Math.max(5,Math.round(gw*gh/9000));
+  const GEMS=['💎','🐚','⭐','🪙','🔮','🦪','🌟','💖'];
+  for(let k=0;k<n;k++) treasures.push({x:rand(.08,.92)*gw,y:rand(.1,.88)*gh,depth:rand(.2,.42),e:GEMS[(Math.random()*GEMS.length)|0],found:false,glow:0});
+  undoStack=[];
+  if(sound){ A.noise({filter:'lowpass',freq:900,sweep:300,dur:1.2,gain:.12}); }
 }
-function snapshot(){ undoStack.push(Float32Array.from(height)); if(undoStack.length>12) undoStack.shift(); }
+addEventListener('resize',layout); layout();
 
-const TREASURE_EMOJI=['🐚','⭐','💎','🦀','🌟','🪸','🐠'];
-function resize(){
-  W=window.innerWidth; H=window.innerHeight; canvas.width=W; canvas.height=H;
-  canvas.style.width=W+'px'; canvas.style.height=H+'px';
-  cols=Math.ceil(W/cell)+1; rows=Math.ceil(H/cell)+1;
-  height=new Float32Array(cols*rows);
-  buf=document.createElement('canvas'); buf.width=cols; buf.height=rows; bctx=buf.getContext('2d'); img=bctx.createImageData(cols,rows);
-  scatterTreasures();
+/* ---------- sand physics ---------- */
+const idx=(x,y)=>y*gw+x;
+function brushCells(cx,cy,r,fn){
+  const x0=Math.max(0,Math.floor(cx-r)), x1=Math.min(gw-1,Math.ceil(cx+r)), y0=Math.max(0,Math.floor(cy-r)), y1=Math.min(gh-1,Math.ceil(cy+r));
+  for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){ const d=Math.hypot(x-cx,y-cy)/r; if(d<1) fn(idx(x,y),d,x,y); }
 }
-window.addEventListener('resize',resize);
-const idx=(c,r)=>{ if(c<0)c=0; else if(c>=cols)c=cols-1; if(r<0)r=0; else if(r>=rows)r=rows-1; return r*cols+c; };
-
-function scatterTreasures(){
-  treasures=[]; const n=6;
-  for(let i=0;i<n;i++){ treasures.push({ c: 3+Math.floor(Math.random()*(cols-6)),
-    r: 3+Math.floor(Math.random()*(rows-6)), emoji: TREASURE_EMOJI[Math.floor(Math.random()*TREASURE_EMOJI.length)], found:false }); }
-  foundCount=0; const f=document.getElementById('found'); if(f) f.textContent='🔎 0';
-}
-resize();
-
-let ptr={x:-999,y:-999,down:false,moved:0,downX:0,downY:0,t0:0};
-function toXY(e){ const t=(e.touches&&e.touches[0])?e.touches[0]:e; const rect=canvas.getBoundingClientRect();
-  return {x:t.clientX-rect.left,y:t.clientY-rect.top}; }
-function down(e){ Sound.ensure(); Sound.startShh(); snapshot(); ptr.down=true; const p=toXY(e); ptr.x=ptr.downX=p.x; ptr.y=ptr.downY=p.y;
-  ptr.moved=0; ptr.t0=performance.now(); document.getElementById('hint').style.opacity='0'; e.preventDefault(); }
-function move(e){ const p=toXY(e); if(ptr.down){ ptr.moved+=Math.hypot(p.x-ptr.x,p.y-ptr.y); carve(ptr.x,ptr.y,p.x,p.y); }
-  ptr.x=p.x; ptr.y=p.y; e.preventDefault(); }
-function up(e){ if(ptr.down){ // tap (little movement) → stamp
-    if(ptr.moved<10 && performance.now()-ptr.t0<400){ if(stampMode) stamp(ptr.downX,ptr.downY,stampMode); else Sound.tap(); } }
-  ptr.down=false; Sound.setIntensity(0); }
-canvas.addEventListener('mousedown',down); canvas.addEventListener('mousemove',move); window.addEventListener('mouseup',up);
-canvas.addEventListener('touchstart',down,{passive:false}); canvas.addEventListener('touchmove',move,{passive:false}); canvas.addEventListener('touchend',up);
-
-function digAt(cc,cr,R,depth){
+function dig(cx,cy,r,amt){ // scoop from the middle, heap it at the rim like real sand
   let moved=0;
-  for(let dc=-R-1;dc<=R+1;dc++) for(let dr=-R-1;dr<=R+1;dr++){
-    const c=cc+dc,r=cr+dr; if(c<0||r<0||c>=cols||r>=rows) continue;
-    const dist=Math.hypot(dc,dr);
-    if(dist<=R){ const push=(1-dist/R)*depth; height[idx(c,r)]-=push; moved+=push; }
-    else if(dist<=R+1.4){ height[idx(c,r)]+=(1-(dist-R)/1.4)*depth*0.6; }
-  }
-  // treasure reveal: dug deep enough near a treasure
-  for(const tr of treasures){ if(tr.found) continue;
-    if(Math.abs(tr.c-cc)<=R && Math.abs(tr.r-cr)<=R && height[idx(tr.c,tr.r)]<-6){
-      tr.found=true; foundCount++; document.getElementById('found').textContent='🔎 '+foundCount; Sound.reveal();
-        if(foundCount>=treasures.length){ celebrate('character'); } } }
-  return moved;
+  brushCells(cx,cy,r,(i,d)=>{ const k=(1-d*d)*amt; const take=Math.min(h[i],k); h[i]-=take; moved+=take; });
+  const rim=r*1.35, cells=[];
+  brushCells(cx,cy,rim,(i,d)=>{ if(d>.72) cells.push(i); });
+  if(cells.length) for(const i of cells) h[i]+=moved/cells.length*.92;
 }
-function carve(x0,y0,x1,y1){
-  const steps=Math.max(1,Math.floor(Math.hypot(x1-x0,y1-y0)/4)); let moved=0;
-  // rake: offset perpendicular tines
-  let tines=[0];
-  if(rakeMode){ const gap=brushR*2.2; tines=[-2*gap,-gap,0,gap,2*gap]; }
-  const dx=x1-x0, dy=y1-y0, len=Math.hypot(dx,dy)||1; const px=-dy/len, py=dx/len; // perpendicular unit
-  for(let s=0;s<=steps;s++){ const x=x0+dx*s/steps, y=y0+dy*s/steps;
-    for(const off of tines){ const tx=x+px*off, ty=y+py*off;
-      moved+=digAt(Math.round(tx/cell),Math.round(ty/cell), rakeMode?Math.max(1,Math.round(brushR*0.5)):brushR, rakeMode?1.0:1.4); }
-    if(Math.random()<0.5) sparkles.push({x,y,vx:(Math.random()*2-1)*0.6,vy:-(0.3+Math.random()*0.7),r:1.5+Math.random()*2,life:1});
+function rake(p){ // tines run along the stroke
+  const dx=p.vx, dy=p.vy, len=Math.hypot(dx,dy); if(len<.5) return;
+  const nx=-dy/len, ny=dx/len, gx=p.x/C-frame/C, gy=p.y/C-frame/C, sp=Math.max(2.2,brush*.38);
+  for(let t=-2;t<=2;t++){ const tx=gx+nx*t*sp, ty=gy+ny*t*sp;
+    brushCells(tx,ty,1.6,(i,d)=>{ h[i]-=.05*(1-d); });
+    brushCells(tx+nx*sp*.5,ty+ny*sp*.5,1.2,(i,d)=>{ h[i]+=.025*(1-d); });
+    brushCells(tx-nx*sp*.5,ty-ny*sp*.5,1.2,(i,d)=>{ h[i]+=.025*(1-d); });
   }
-  Sound.setIntensity(Math.min(1,moved/40));
-  digTotal+=moved; if(digTotal> (cols*rows)*0.9){ digTotal=0; celebrate('confetti'); }
 }
-
-/* stamp shapes: press a shaped depression into the sand */
-function stamp(px,py,kind){
-  snapshot();
-  stampLog.push(kind); if(stampLog.length>4) stampLog.shift();
-  { const last=stampLog.slice(-3); const hearts=last.filter(k=>k==='heart').length, stars=last.filter(k=>k==='star').length;
-    if(hearts>=2 && stars>=1){ stampLog=[]; celebrate('fireworks'); } }
-  const cc=Math.round(px/cell), cr=Math.round(py/cell); const R=brushR+3;
-  for(let dc=-R;dc<=R;dc++) for(let dr=-R;dr<=R;dr++){
-    const c=cc+dc,r=cr+dr; if(c<0||r<0||c>=cols||r>=rows) continue;
-    let inside=false; const nx=dc/R, ny=dr/R;
-    if(kind==='heart'){ const xx=nx*1.2, yy=-ny*1.2+0.35; inside=Math.pow(xx*xx+yy*yy-0.35,3) - xx*xx*yy*yy*0.9 < 0; }
-    else if(kind==='star'){ const ang=Math.atan2(ny,nx), rad=Math.hypot(nx,ny); const k=0.5+0.5*Math.cos(5*ang); inside=rad < (0.45+0.45*k); }
-    else if(kind==='paw'){ const pads=[[0,0.35,0.5],[-0.45,-0.15,0.28],[0.45,-0.15,0.28],[-0.2,-0.55,0.24],[0.2,-0.55,0.24]];
-      inside=pads.some(p=>Math.hypot(nx-p[0],ny-p[1])<p[2]); }
-    else if(kind==='circle'){ inside=Math.hypot(nx,ny)<0.9; }
-    if(inside){ height[idx(c,r)]-=2.2; }
-  }
-  Sound.tap();
-  // reveal treasures under a stamp too
-  for(const tr of treasures){ if(!tr.found && Math.abs(tr.c-cc)<=R && Math.abs(tr.r-cr)<=R && height[idx(tr.c,tr.r)]<-6){
-    tr.found=true; foundCount++; document.getElementById('found').textContent='🔎 '+foundCount; Sound.reveal(); if(foundCount>=treasures.length) celebrate('character'); } }
+function smoothAt(cx,cy,r){
+  brushCells(cx,cy,r,(i,d,x,y)=>{ if(x<1||y<1||x>=gw-1||y>=gh-1) return; const avg=(h[i-1]+h[i+1]+h[i-gw]+h[i+gw]+h[i]*4)/8; h[i]+=(avg-h[i])*.6*(1-d); });
+}
+function pourAt(cx,cy,r){ brushCells(cx,cy,r*.6,(i,d)=>{ h[i]=Math.min(1.4,h[i]+.025*(1-d*d)); }); }
+function waterAt(cx,cy,r){ brushCells(cx,cy,r,(i,d)=>{ wet[i]=Math.min(1,wet[i]+.12*(1-d)); }); }
+let relaxRow=0;
+function relax(){ // sand slides until slopes are stable; wet sand holds steeper walls
+  const rows=Math.ceil(gh/3);
+  for(let n=0;n<rows;n++){ const y=1+((relaxRow+n)%(gh-2));
+    for(let x=1;x<gw-1;x++){ const i=y*gw+x, lim=.045+.11*wet[i];
+      for(const j of [i+1,i+gw]){ const d=h[i]-h[j], l=Math.max(lim,.045+.11*wet[j]); if(d>l){ const m=(d-l)*.45; h[i]-=m; h[j]+=m; } else if(-d>l){ const m=(-d-l)*.45; h[i]+=m; h[j]-=m; } }
+      if(wet[i]>0) wet[i]=Math.max(0,wet[i]-.00035);
+    } }
+  relaxRow=(relaxRow+rows)%(gh-2);
 }
 
-let settleTarget=0;
-document.getElementById('smooth').addEventListener('click',()=>{ settleTarget=1; Sound.chimes(); });
-function relax(){
-  const rate=settleTarget?0.24:0.02;
-  for(let r=1;r<rows-1;r++) for(let c=1;c<cols-1;c++){ const i=idx(c,r);
-    const avg=(height[i-1]+height[i+1]+height[i-cols]+height[i+cols])*0.25;
-    height[i]+=(avg-height[i])*rate; if(settleTarget) height[i]*=0.90; }
-  if(settleTarget){ let mx=0; for(let i=0;i<height.length;i++) mx=Math.max(mx,Math.abs(height[i]));
-    if(mx<0.05){ height.fill(0); settleTarget=0; scatterTreasures(); } }
+/* ---------- treasures ---------- */
+function checkTreasures(){
+  for(const t of treasures){ if(t.found) continue; const i=idx(Math.round(t.x),Math.round(t.y)); if(h[i]<.62-t.depth){ t.found=true; t.glow=1; found++;
+    document.getElementById('num').textContent=found;
+    [0,2,4,7].forEach((s,k)=>A.tone(A.note(s+5,261.63),{when:k*.08,dur:1.1,gain:.08}));
+    if(found%5===0) cheer(found+' treasures found!'); } }
 }
+function cheer(m){ const c=document.getElementById('cheer'); c.textContent=m; c.classList.add('on'); setTimeout(()=>c.classList.remove('on'),2200); }
 
-/* render: blend top→under color by depth, directional shading, draw found treasures */
-function render(){
-  const data=img.data;
-  for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){ const i=idx(c,r); const h=height[i];
-    const hx=height[idx(Math.min(cols-1,c+1),r)]-height[idx(Math.max(0,c-1),r)];
-    const hy=height[idx(c,Math.min(rows-1,r+1))]-height[idx(c,Math.max(0,r-1))];
-    let shade=1+(hx*LIGHT.x+hy*LIGHT.y)*0.16 - h*0.02; shade=Math.max(0.55,Math.min(1.4,shade));
-    // depth blend: deeper (more negative h) shows underColor
-    const t=Math.max(0,Math.min(1,(-h)/9));
-    const cr=topColor.r*(1-t)+underColor.r*t, cg=topColor.g*(1-t)+underColor.g*t, cb=topColor.b*(1-t)+underColor.b*t;
-    const p=i*4; data[p]=Math.min(255,cr*shade); data[p+1]=Math.min(255,cg*shade); data[p+2]=Math.min(255,cb*shade); data[p+3]=255;
+/* ---------- sound: hiss follows how fast the hand moves ---------- */
+let shh=null, shhLevel=0;
+A.onUnlock.push(()=>{ shh=A.loopNoise({filter:'bandpass',freq:2400,q:.6}); });
+
+/* ---------- input ---------- */
+const hint=document.getElementById('hint');
+function toGrid(p){ return {gx:(p.x-frame)/C, gy:(p.y-frame)/C}; }
+function figAt(x,y){ for(let i=figures.length-1;i>=0;i--){ const f=figures[i]; if(Math.hypot(f.x-x,f.y-y)<f.s*.6) return f; } return null; }
+function snapshot(){ undoStack.push({h:h.slice(),wet:wet.slice(),figs:figures.map(f=>Object.assign({},f))}); if(undoStack.length>12) undoStack.shift(); }
+function apply(p,first){
+  const {gx,gy}=toGrid(p), sp=Math.hypot(p.vx,p.vy);
+  if(tool==='dig'){ dig(gx,gy,brush,first?.08:.03+Math.min(.05,sp*.004)); shhLevel=Math.max(shhLevel,.05+Math.min(.12,sp*.01)); }
+  else if(tool==='rake'){ rake(p); shhLevel=Math.max(shhLevel,Math.min(.12,sp*.012)); }
+  else if(tool==='smooth'){ smoothAt(gx,gy,brush*1.3); shhLevel=Math.max(shhLevel,Math.min(.07,sp*.006)); }
+  else if(tool==='water'){ waterAt(gx,gy,brush*1.2); if(Math.random()<.2) A.tone(rand(500,900),{slide:1.5,slideT:.05,dur:.12,gain:.03}); }
+  checkTreasures();
+}
+Kit.onPointer(canvas,{
+  down(p){
+    hint.style.opacity=0;
+    if(tool==='figures'){ const f=figAt(p.x,p.y); if(f){ p.fig=f; f.lift=1; } else { snapshot(); const nf={e:figPick,x:p.x,y:p.y,s:Math.min(W,H)*.08,lift:1,rot:rand(-.1,.1)}; figures.push(nf); p.fig=nf; A.tone(A.note(4,261.63),{dur:.4,gain:.08,type:'triangle'}); } return; }
+    snapshot(); p.lastStamp=0; apply(p,true);
+  },
+  move(p){
+    if(p.fig){ p.fig.x=p.x; p.fig.y=p.y; return; }
+    if(tool==='figures' || tool==='pour') return;
+    // fill in between samples so fast strokes leave a continuous trail
+    const dist=Math.hypot(p.vx,p.vy), step=Math.max(2,brush*C*.3), n=Math.max(1,Math.ceil(dist/step));
+    for(let k=1;k<=n;k++) apply({x:p.px+p.vx*k/n, y:p.py+p.vy*k/n, vx:p.vx/n, vy:p.vy/n},false);
+  },
+  up(p){
+    if(p.fig){ const f=p.fig; f.lift=0;
+      if(f.x<frame*.6||f.y<frame*.6||f.x>W-frame*.6||f.y>H-frame*.6){ figures.splice(figures.indexOf(f),1); A.noise({freq:800,dur:.2,gain:.05}); }
+      else { const {gx,gy}=toGrid(f); brushCells(gx,gy,f.s/C*.35,(i,d)=>{ h[i]-=.04*(1-d); }); A.noise({filter:'lowpass',freq:700,dur:.15,gain:.08}); } }
   }
-  bctx.putImageData(img,0,0);
-  ctx.imageSmoothingEnabled=true; ctx.drawImage(buf,0,0,cols,rows,0,0,W,H);
-  // treasures
-  ctx.textAlign='center'; ctx.textBaseline='middle';
-  const now=performance.now()/1000;
-  for(const tr of treasures){
-    if(tr.found){ ctx.font=`${cell*3}px serif`; ctx.globalAlpha=1; ctx.fillText(tr.emoji, tr.c*cell, tr.r*cell); }
-    else {
-      // glow hint — faint warm halo, brighter the deeper you've already dug over it
-      const depth=Math.max(0,-height[idx(tr.c,tr.r)]);
-      const pulse=0.5+0.5*Math.sin(now*2+tr.c);
-      const a=Math.min(0.5, 0.10 + depth*0.04) * (0.6+0.4*pulse);
-      const gx=tr.c*cell, gy=tr.r*cell, R=cell*3.2;
-      const rg=ctx.createRadialGradient(gx,gy,0,gx,gy,R);
-      rg.addColorStop(0,`rgba(255,230,150,${a})`); rg.addColorStop(1,'rgba(255,230,150,0)');
-      ctx.globalAlpha=1; ctx.fillStyle=rg; ctx.beginPath(); ctx.arc(gx,gy,R,0,Math.PI*2); ctx.fill();
+});
+document.querySelectorAll('.tool[data-tool]').forEach(b=>b.addEventListener('click',()=>{
+  tool=b.dataset.tool; document.querySelectorAll('.tool[data-tool]').forEach(o=>o.setAttribute('aria-pressed',String(o===b)));
+  document.body.classList.toggle('figures',tool==='figures');
+  const TIPS={dig:'Dig all the way down to find the blue water and hidden treasures.',rake:'Drag to rake calm lines into the sand.',pour:'Hold to pour a pile of sand.',smooth:'Rub to smooth the sand flat again.',water:'Wet sand goes dark and holds tall shapes. Dig a deep hole to make a pond.',figures:'Tap to place a figure. Drag it to move it, or off the tray to put it away.'};
+  hint.textContent=TIPS[tool]; hint.style.opacity=1; clearTimeout(hint._t); hint._t=setTimeout(()=>hint.style.opacity=0,4500);
+}));
+document.getElementById('size').addEventListener('input',e=>brush=+e.target.value);
+document.getElementById('undo').onclick=()=>{ const s=undoStack.pop(); if(s){ h=s.h; wet=s.wet; figures=s.figs; A.noise({filter:'lowpass',freq:500,dur:.3,gain:.06}); } };
+document.getElementById('fresh').onclick=()=>{ snapshot(); const keep=undoStack; freshSand(true); undoStack=keep; found=0; document.getElementById('num').textContent=0; };
+const sandsEl=document.getElementById('sands');
+SANDS.forEach((s,k)=>{ const b=document.createElement('button'); b.className='sw'; b.title=s.n+' sand'; b.setAttribute('aria-label',s.n+' sand'); b.setAttribute('aria-pressed',String(k===0)); b.style.background=`rgb(${s.c})`;
+  b.onclick=()=>{ sand=s.c; sandsEl.querySelectorAll('.sw').forEach(o=>o.setAttribute('aria-pressed',String(o===b))); A.noise({freq:1800,dur:.25,gain:.05}); }; sandsEl.appendChild(b); });
+const figsEl=document.getElementById('figs');
+FIGS.forEach((e,k)=>{ const b=document.createElement('button'); b.className='fig'; b.textContent=e; b.setAttribute('aria-pressed',String(k===0));
+  b.onclick=()=>{ figPick=e; figsEl.querySelectorAll('.fig').forEach(o=>o.setAttribute('aria-pressed',String(o===b))); }; figsEl.appendChild(b); });
+
+/* ---------- render ---------- */
+const BLUE=[92,170,214];
+function render(T){
+  const d=img.data, Lx=-.62, Ly=-.78;
+  const sec=[ (sand[0]*.82+40)|0, (sand[1]*.72+20)|0, (sand[2]*.7+10)|0 ]; // darker under-layer
+  for(let y=0;y<gh;y++){ for(let x=0;x<gw;x++){
+    const i=y*gw+x, hx=(x>0?h[i-1]:h[i])-(x<gw-1?h[i+1]:h[i]), hy=(y>0?h[i-gw]:h[i])-(y<gh-1?h[i+gw]:h[i]);
+    const slope=Math.max(-.55,Math.min(.45,(hx*Lx+hy*Ly)*4)), v=h[i], w=wet[i];
+    let r,g,b;
+    if(v<.07){ // blue bottom of the tray, shimmering like water
+      const s=.85+.15*Math.sin(x*.25+y*.18+T*2.2);
+      r=BLUE[0]*s; g=BLUE[1]*s; b=BLUE[2]*s+20;
+    } else {
+      const deep=Math.max(0,Math.min(1,(.42-v)/.25));
+      r=sand[0]+(sec[0]-sand[0])*deep; g=sand[1]+(sec[1]-sand[1])*deep; b=sand[2]+(sec[2]-sand[2])*deep;
+      const edge=Math.max(0,Math.min(1,(.14-v)/.07)); r+=(BLUE[0]-r)*edge*.6; g+=(BLUE[1]-g)*edge*.6; b+=(BLUE[2]-b)*edge*.6;
     }
-  }
-  // sparkle trail
-  for(const sp of sparkles){ sp.x+=sp.vx; sp.y+=sp.vy; sp.vy+=0.02; sp.life-=0.035;
-    ctx.globalAlpha=Math.max(0,sp.life); ctx.fillStyle='#fff7d8';
-    ctx.beginPath(); ctx.arc(sp.x,sp.y,sp.r,0,Math.PI*2); ctx.fill(); }
-  sparkles=sparkles.filter(sp=>sp.life>0);
-
-  // ---- surprise visuals ----
-  // bloom: soft expanding rainbow wash that fades
-  if(bloom>0){ ctx.save(); const R=Math.max(W,H)*bloom;
-    const bg=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,R);
-    const hh=(performance.now()/20)%360;
-    bg.addColorStop(0,`hsla(${hh},80%,75%,${0.35*(1-bloom)})`);
-    bg.addColorStop(1,'hsla(0,0%,100%,0)');
-    ctx.fillStyle=bg; ctx.fillRect(0,0,W,H); ctx.restore(); bloom=Math.min(1,bloom+0.02); if(bloom>=1) bloom=0; }
-  // confetti
-  for(const c of confetti){ c.x+=c.vx; c.y+=c.vy; c.vy+=0.04; c.rot+=c.vr; c.life-=0.006;
-    ctx.save(); ctx.globalAlpha=Math.max(0,c.life); ctx.translate(c.x,c.y); ctx.rotate(c.rot);
-    ctx.fillStyle=`hsl(${c.hue},85%,68%)`; ctx.fillRect(-c.r/2,-c.r/2,c.r,c.r*0.6); ctx.restore(); }
-  confetti=confetti.filter(c=>c.life>0 && c.y<H+40);
-  // fireworks
-  for(const f of fireworks){ f.x+=f.vx; f.y+=f.vy; f.vy+=0.04; f.life-=0.02;
-    ctx.save(); ctx.globalAlpha=Math.max(0,f.life); ctx.fillStyle=`hsl(${f.hue},90%,70%)`;
-    ctx.beginPath(); ctx.arc(f.x,f.y,f.r,0,Math.PI*2); ctx.fill(); ctx.restore(); }
-  fireworks=fireworks.filter(f=>f.life>0);
-  // surprise character rising then waving then sinking
-  if(character){ const ch=character; ch.t+=1;
-    if(ch.t<40){ ch.y+=ch.vy; if(ch.y<ch.ty){ ch.y=ch.ty; } }
-    else if(ch.t>150){ ch.y+=3; ch.life-=0.02; }
-    const bob=Math.sin(ch.t/6)*6;
-    ctx.save(); ctx.globalAlpha=Math.max(0,ch.life); ctx.font=`${cell*7}px serif`;
-    ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(ch.emoji, ch.x, ch.y+bob); ctx.restore();
-    if(ch.life<=0) character=null;
-  }
-  ctx.globalAlpha=1;
+    const light=1+slope+grain[i]-w*.32+(v-.6)*.25;
+    const spec=w>.3?Math.max(0,slope)*w*90:0;
+    d[i*4]=Math.min(255,r*light+spec); d[i*4+1]=Math.min(255,g*light+spec); d[i*4+2]=Math.min(255,b*light+spec*1.1); d[i*4+3]=255;
+  } }
+  octx.putImageData(img,0,0);
+  // wooden tray
+  const wg=ctx.createLinearGradient(0,0,W,H); wg.addColorStop(0,'#9b6c3f'); wg.addColorStop(1,'#6e4a2a');
+  ctx.fillStyle=wg; ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(60,35,15,.25)'; ctx.lineWidth=1;
+  for(let k=0;k<14;k++){ const yy=(k/14)*H+Math.sin(k)*6; ctx.beginPath(); ctx.moveTo(0,yy); ctx.bezierCurveTo(W*.3,yy+8,W*.6,yy-8,W,yy+4); ctx.stroke(); }
+  ctx.imageSmoothingEnabled=true; ctx.drawImage(off,frame,frame,gw*C,gh*C);
+  const ig=ctx.createLinearGradient(0,frame,0,frame+18); ig.addColorStop(0,'rgba(50,30,10,.35)'); ig.addColorStop(1,'rgba(50,30,10,0)');
+  ctx.fillStyle=ig; ctx.fillRect(frame,frame,gw*C,18);
+  ctx.strokeStyle='rgba(255,230,190,.25)'; ctx.lineWidth=2; ctx.strokeRect(frame-1,frame-1,gw*C+2,gh*C+2);
+  // revealed treasures sit in the sand
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  for(const t of treasures){ if(!t.found) continue; const x=frame+t.x*C, y=frame+t.y*C, s=Math.max(22,brush*C*.9);
+    if(t.glow>0){ const g=ctx.createRadialGradient(x,y,0,x,y,s*2); g.addColorStop(0,`rgba(255,240,170,${t.glow*.8})`); g.addColorStop(1,'rgba(255,240,170,0)'); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,s*2,0,TAU); ctx.fill(); t.glow=Math.max(0,t.glow-.01); }
+    ctx.font=`${s}px serif`; ctx.fillText(t.e,x,y); }
+  // pouring grains
+  for(const g of grains){ g.y+=g.vy; g.vy+=.6; g.life--; ctx.fillStyle=`rgba(${sand},.9)`; ctx.fillRect(g.x,g.y,2,2); }
+  grains=grains.filter(g=>g.life>0);
+  // figures with soft shadows
+  for(const f of figures){ const lift=f.lift?10:0;
+    ctx.fillStyle='rgba(40,25,10,.28)'; ctx.beginPath(); ctx.ellipse(f.x+6+lift*.5,f.y+f.s*.38+lift*.3,f.s*.34,f.s*.1,0,0,TAU); ctx.fill();
+    ctx.save(); ctx.translate(f.x,f.y-lift); ctx.rotate(f.rot); ctx.font=`${f.s}px serif`; ctx.fillText(f.e,0,0); ctx.restore(); }
 }
-function loop(){ relax(); render(); requestAnimationFrame(loop); }
-loop();
 
-/* ---- Controls ---- */
-const COLORS=[
-  {n:'sand',r:214,g:184,b:120,under:{r:196,g:174,b:220}},
-  {n:'rose',r:224,g:168,b:172,under:{r:158,g:196,b:224}},
-  {n:'sky', r:158,g:196,b:224,under:{r:160,g:210,b:180}},
-  {n:'mint',r:160,g:210,b:180,under:{r:224,g:168,b:172}},
-  {n:'lilac',r:196,g:174,b:220,under:{r:214,g:184,b:120}},
-];
-const sw=document.getElementById('swatches');
-COLORS.forEach((col,i)=>{ const d=document.createElement('div'); d.className='swatch'+(i===0?' sel':'');
-  d.style.background=`rgb(${col.r},${col.g},${col.b})`; d.title=col.n;
-  d.addEventListener('click',()=>{ topColor={r:col.r,g:col.g,b:col.b}; underColor=col.under;
-    document.querySelectorAll('.swatch').forEach(s=>s.classList.remove('sel')); d.classList.add('sel');
-    if(col.n==='lilac' && rakeMode){ celebrate('bloom'); } });
-  sw.appendChild(d); });
-
-const stampsEl=document.getElementById('stamps');
-[['heart','❤️'],['star','⭐'],['paw','🐾'],['circle','⚪']].forEach(([k,e])=>{
-  const b=document.createElement('button'); b.className='stamp'; b.textContent=e; b.title='Stamp '+k;
-  b.addEventListener('click',()=>{ if(stampMode===k){ stampMode=null; b.classList.remove('sel'); }
-    else { stampMode=k; rakeMode=false; document.getElementById('rake').classList.remove('sel'); document.querySelectorAll('#stamps .stamp').forEach(s=>s.classList.remove('sel')); b.classList.add('sel'); } });
-  stampsEl.appendChild(b); });
-
-document.getElementById('brush').addEventListener('input',e=>{ brushR=+e.target.value; });
-document.getElementById('rake').addEventListener('click',e=>{ rakeMode=!rakeMode; e.target.classList.toggle('sel',rakeMode);
-  if(rakeMode){ stampMode=null; document.querySelectorAll('#stamps .stamp').forEach(x=>x.classList.remove('sel')); } });
-document.getElementById('undo').addEventListener('click',()=>{ if(undoStack.length){ const snap=undoStack.pop(); if(snap && snap.length===height.length){ height=snap; } Sound.tap(); } });
-document.getElementById('mute').addEventListener('click',e=>{ e.target.textContent=Sound.toggle()?'🔇':'🔊'; });
-</script>
-<script>
-(function(){ var b=document.getElementById('fsBtn'); if(!b) return;
-  b.addEventListener('click',function(){
-    var d=document.documentElement;
-    if(!document.fullscreenElement && !document.webkitFullscreenElement){
-      (d.requestFullscreen||d.webkitRequestFullscreen||function(){}).call(d);
-    } else { (document.exitFullscreen||document.webkitExitFullscreen||function(){}).call(document); }
-  });
-})();
+let last=performance.now(), T=0;
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt=Math.min(.05,(now-last)/1000); last=now; T+=dt;
+  if(tool==='pour') Kit.pointers.forEach(p=>{ if(p.fig) return; const {gx,gy}=toGrid(p); pourAt(gx,gy,brush); shhLevel=Math.max(shhLevel,.06);
+    for(let k=0;k<4;k++) grains.push({x:p.x+rand(-brush,brush)*.6,y:p.y-rand(40,90),vy:rand(1,3),life:12}); });
+  relax();
+  if(shh){ shh.set(shhLevel, tool==='dig'?1500:tool==='pour'?3400:2600); }
+  shhLevel*=Math.pow(.02,dt);
+  render(T);
+}
+requestAnimationFrame(t=>{last=t;loop(t);});
+setTimeout(()=>hint.style.opacity=0,6500);
+Kit.camColor='rgba(255,240,200,1)';
+Kit.controls();
+}
 </script>
 </body>
 </html>
