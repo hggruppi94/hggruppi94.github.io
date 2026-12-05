@@ -135,17 +135,17 @@
     if (holding > 0 || Kit.Cam.on && Kit.pointers.size) { shotT -= dt; if (shotT <= 0) { shotT = .12; shoot(); } }
     // storms
     for (const s of storms) {
-      s.x -= sp * .7 * dt; s.hit = Math.max(0, s.hit - dt * 3);
+      s.x -= sp * .7 * dt; s.hit = Math.max(0, s.hit - dt * 1.2);
       if (s.happy) {
         s.happy = Math.min(2, s.happy + dt);
         ctx.save(); ctx.globalAlpha = Math.min(1, s.happy - .9); ctx.lineWidth = s.w * .05;
         ['#ff6b6b', '#ffb347', '#ffe66d', '#6bd37e', '#5aa9ff', '#a77bff'].forEach((c, k) => { ctx.strokeStyle = c; ctx.beginPath(); ctx.arc(s.x, s.y + s.w * .5, s.w * (.9 - k * .06), Math.PI * 1.05, Math.PI * 1.95); ctx.stroke(); });
         ctx.restore();
-        drawCloud(s.x, s.y, s.w * .4, '#fff4fb');
+        { const m = Math.min(1, (s.happy - 1) / .9); drawCloud(s.x, s.y, s.w * .4, `rgb(${141 + 114 * m | 0},${133 + 111 * m | 0},${166 + 85 * m | 0})`); } // fade grey to white over ~1s
         ctx.fillStyle = '#5a3d6b'; ctx.beginPath(); ctx.arc(s.x - s.w * .12, s.y, 3, 0, TAU); ctx.arc(s.x + s.w * .12, s.y, 3, 0, TAU); ctx.fill();
         ctx.strokeStyle = '#5a3d6b'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(s.x, s.y + 5, 9, .2, Math.PI - .2); ctx.stroke();
       } else {
-        drawCloud(s.x + (s.hit ? rand(-3, 3) : 0), s.y, s.w * .4, s.hit ? '#a59ab8' : '#6f6788');
+        drawCloud(s.x + Math.sin(T * 9) * 2 * s.hit, s.y, s.w * .4, `rgb(${111 + 30 * s.hit | 0},${103 + 30 * s.hit | 0},${136 + 30 * s.hit | 0})`);
         ctx.strokeStyle = 'rgba(190,210,255,.6)'; ctx.lineWidth = 2;
         for (let i = 0; i < 7; i++) { const rx = s.x - s.w * .4 + i * s.w * .13, ry = s.y + s.w * .3 + ((T * 220 + i * 37) % (s.w * .6)); ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 3, ry + 10); ctx.stroke(); }
       }
@@ -172,7 +172,7 @@
     ctx.globalCompositeOperation = 'lighter';
     for (const s of shots) {
       s.x += s.vx; s.y += s.vy; s.a -= dt * .9;
-      for (const c of storms) if (!c.happy && Math.abs(s.x - c.x) < c.w * .5 && Math.abs(s.y - c.y) < c.w * .3) { s.a = 0; c.hit = 1; c.hp--; if (c.hp <= 0) heal(c); }
+      for (const c of storms) if (!c.happy && Math.abs(s.x - c.x) < c.w * .5 && Math.abs(s.y - c.y) < c.w * .3) { s.a = 0; c.hit = Math.min(1, c.hit + .35); c.hp--; if (c.hp <= 0) heal(c); }
       const gr = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 3); gr.addColorStop(0, s.c); gr.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.globalAlpha = Math.max(0, s.a); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 3, 0, TAU); ctx.fill();
     }
@@ -189,7 +189,10 @@
     for (let i = 0; i < 4; i++) { const ly = hy - hs * .2 + i * hs * .13, lx = hx - hs * .45 - ((T * 400 + i * 60) % 80); ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx - 50, ly); ctx.stroke(); }
     if (img) { ctx.save(); ctx.translate(hx, hy); ctx.rotate(Math.max(-.35, Math.min(.35, vx * .0012 + vy * .0009)) + .15); ctx.drawImage(img, -hs * .44, -hs * .5, hs * .88, hs); ctx.restore(); }
     else { ctx.font = `${hs * .6}px serif`; ctx.fillText('🦸', hx, hy); }
-    if (superT > 0) { superT -= dt * .8; ctx.fillStyle = `rgba(255,255,255,${Math.max(0, superT) * .5})`; ctx.fillRect(0, 0, W, H); }
+    if (superT > 0) { // soft, slow warm glow around the hero (no full-screen white flash)
+      superT -= dt * .45; const k = Math.max(0, superT), e = k * k * (3 - 2 * k), R = Math.max(W, H) * .55;
+      const sg2 = ctx.createRadialGradient(hx, hy, 0, hx, hy, R); sg2.addColorStop(0, `rgba(255,236,190,${e * .22})`); sg2.addColorStop(1, 'rgba(255,236,190,0)');
+      ctx.fillStyle = sg2; ctx.fillRect(0, 0, W, H); }
   }
   requestAnimationFrame(t => { last = t; loop(t); });
 })();
