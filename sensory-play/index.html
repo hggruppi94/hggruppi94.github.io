@@ -67,7 +67,7 @@
 <div id="stage">
   <div id="catWrap">
     <canvas id="cat"></canvas>
-    <div id="hint">Pick a tool, then <b>drag across the kitty</b> to pet &amp; brush. Mix colors in the bowl → <b>Apply</b> to tint the fur. 🐾</div>
+    <div id="hint">Pick a tool, then <b>drag across the kitty</b> to pet &amp; brush. Tap with <b>Treat</b> to feed, or throw the <b>Yarn</b> to play. Leave kitty alone and it naps. 🐾</div>
     <div id="mixer">
       <h3>Color Mixing</h3>
       <div class="drops" id="drops"></div>
@@ -85,6 +85,8 @@
     <div class="tool" data-tool="brush"><span class="ico">🖌️</span>Brush</div>
     <div class="tool" data-tool="comb"><span class="ico">🪮</span>Comb</div>
     <div class="tool" data-tool="bath"><span class="ico">🛁</span>Bathe</div>
+    <div class="tool" data-tool="treat"><span class="ico">🐟</span>Treat</div>
+    <div class="tool" data-tool="yarn"><span class="ico">🧶</span>Yarn</div>
   </div>
 </div>
 <script>
@@ -121,7 +123,20 @@ const Sound = (() => {
     o.frequency.setValueAtTime(300,t); o.frequency.exponentialRampToValueAtTime(720,t+.08);
     g.gain.setValueAtTime(.2,t); g.gain.exponentialRampToValueAtTime(.001,t+.18);
     o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+.2); }
-  return { ensure,startPurr,stopPurr,meow,splash,tick,pop, toggle(){muted=!muted;if(muted)stopPurr();return muted;}, _purring:false };
+  function munch(){ if(muted) return; ensure();
+    for(let i=0;i<3;i++){ const t=ctx.currentTime+i*.15, dur=.09; const buf=ctx.createBuffer(1,Math.floor(ctx.sampleRate*dur),ctx.sampleRate);
+      const d=buf.getChannelData(0); for(let k=0;k<d.length;k++) d[k]=(Math.random()*2-1)*(1-k/d.length);
+      const s=ctx.createBufferSource(); s.buffer=buf; const f=ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=1100;
+      const g=ctx.createGain(); g.gain.value=.28; s.connect(f); f.connect(g); g.connect(ctx.destination); s.start(t); } }
+  function jingle(){ if(muted) return; ensure(); const t=ctx.currentTime;
+    [1320,1760,1568].forEach((f,i)=>{ const o=ctx.createOscillator(); o.type='triangle'; o.frequency.value=f; const g=ctx.createGain();
+      g.gain.setValueAtTime(.05,t+i*.04); g.gain.exponentialRampToValueAtTime(.001,t+i*.04+.25); o.connect(g); g.connect(ctx.destination); o.start(t+i*.04); o.stop(t+i*.04+.3); }); }
+  function yawn(){ if(muted) return; ensure(); const t=ctx.currentTime; const o=ctx.createOscillator(); o.type='sawtooth';
+    const f=ctx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=700; f.Q.value=4; const g=ctx.createGain();
+    o.frequency.setValueAtTime(380,t); o.frequency.linearRampToValueAtTime(560,t+.3); o.frequency.linearRampToValueAtTime(300,t+.9);
+    g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(.12,t+.15); g.gain.linearRampToValueAtTime(.0001,t+.95);
+    o.connect(f); f.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+1); }
+  return { ensure,startPurr,stopPurr,meow,splash,tick,pop,munch,jingle,yawn, toggle(){muted=!muted;if(muted)stopPurr();return muted;}, _purring:false };
 })();
 
 /* ---------------- Canvas ---------------- */
@@ -153,14 +168,18 @@ let ptr={x:-999,y:-999,px:-999,py:-999,down:false}, tool='pet', lastMeow=0, petA
 
 function toCanvas(e){ const r=canvas.getBoundingClientRect(); const t=(e.touches&&e.touches[0])?e.touches[0]:e;
   return {x:t.clientX-r.left,y:t.clientY-r.top}; }
-function down(e){ Sound.ensure(); ptr.down=true; const p=toCanvas(e); ptr.x=ptr.px=p.x; ptr.y=ptr.py=p.y; e.preventDefault(); }
+function down(e){ Sound.ensure(); ptr.down=true; const p=toCanvas(e); ptr.x=ptr.px=p.x; ptr.y=ptr.py=p.y; e.preventDefault();
+  wake(); if(tool==='treat') giveTreat(p); else if(tool==='yarn') grabYarn(p); }
 function move(e){ const p=toCanvas(e); ptr.px=ptr.x; ptr.py=ptr.y; ptr.x=p.x; ptr.y=p.y; if(ptr.down) disturb(); e.preventDefault(); }
-function up(e){ ptr.down=false; ptr.x=ptr.y=-999; e.preventDefault(); }
+function up(e){ if(yarn.held){ yarn.held=false; } ptr.down=false; ptr.x=ptr.y=-999; }
 canvas.addEventListener('mousedown',down); canvas.addEventListener('mousemove',move); window.addEventListener('mouseup',up);
 canvas.addEventListener('touchstart',down,{passive:false}); canvas.addEventListener('touchmove',move,{passive:false}); canvas.addEventListener('touchend',up,{passive:false});
 
 const RADIUS=()=>W*0.14;
 function disturb(){
+  lastAct=performance.now();
+  if(tool==='treat') return;
+  if(tool==='yarn'){ if(yarn.held){ yarn.vx=(ptr.x-yarn.x)*.6; yarn.vy=(ptr.y-yarn.y)*.6; yarn.x=ptr.x; yarn.y=ptr.y; } return; }
   const R=RADIUS(), mvx=ptr.x-ptr.px, mvy=ptr.y-ptr.py, speed=Math.hypot(mvx,mvy);
   const dirAng=Math.atan2(mvy,mvx);
   for(const s of strands){ const d=Math.hypot(s.x-ptr.x,s.y-ptr.y);
@@ -191,6 +210,55 @@ function disturb(){
 }
 
 let bubbles=[];
+
+/* ---------------- Treats, yarn and naps ---------------- */
+let lastAct=performance.now(), wasAsleep=false, zzz=[], lastZ=0;
+const asleep=()=>performance.now()-lastAct>20000;
+function wake(){ if(asleep()){ Sound.yawn(); happy=Math.max(happy,.4); } lastAct=performance.now(); }
+let treats=[], munchT=0;
+function giveTreat(p){ treats.push({x:p.x,y:p.y,sx:p.x,sy:p.y,k:0}); Sound.pop(); }
+let yarn={x:0,y:0,vx:0,vy:0,held:false,on:false,rot:0}, paw=null, pawCd=0;
+function grabYarn(p){ if(!yarn.on){ yarn.on=true; } yarn.held=true; yarn.x=p.x; yarn.y=p.y; yarn.vx=yarn.vy=0; Sound.jingle(); }
+function stepToys(g){
+  const mouth={x:g.cx,y:g.cy+g.r*0.16};
+  for(const t of treats){ t.k=Math.min(1,t.k+0.035); const e=t.k*t.k*(3-2*t.k);
+    t.x=t.sx+(mouth.x-t.sx)*e; t.y=t.sy+(mouth.y-t.sy)*e-Math.sin(t.k*Math.PI)*g.r*0.5;
+    if(t.k>=1){ t.done=true; munchT=1; Sound.munch(); happy=1;
+      for(let i=0;i<8;i++) hearts.push({x:mouth.x+(Math.random()*2-1)*g.r*.5,y:mouth.y-g.r*.3,vy:-(1+Math.random()),vx:(Math.random()*2-1)*.6,life:1,s:8+Math.random()*10}); } }
+  treats=treats.filter(t=>!t.done); munchT=Math.max(0,munchT-0.02);
+  if(!yarn.on) return;
+  const R=W*0.045;
+  if(!yarn.held){ yarn.vy+=0.45; yarn.x+=yarn.vx; yarn.y+=yarn.vy; yarn.vx*=0.992;
+    if(yarn.y>H-R){ yarn.y=H-R; yarn.vy*=-0.55; yarn.vx*=0.9; }
+    if(yarn.y<R){ yarn.y=R; yarn.vy*=-0.5; }
+    if(yarn.x<R){ yarn.x=R; yarn.vx*=-0.7; } if(yarn.x>W-R){ yarn.x=W-R; yarn.vx*=-0.7; } }
+  yarn.rot+=yarn.vx*0.04;
+  const now=performance.now(), cx=g.cx, cy=g.cy+g.r*0.3, d=Math.hypot(yarn.x-cx,yarn.y-cy);
+  if(!yarn.held && d<g.r*1.35 && now>pawCd && !asleep()){
+    pawCd=now+650; const side=yarn.x<cx?-1:1; paw={t:0,side,tx:yarn.x,ty:yarn.y};
+    const nx=(yarn.x-cx)/(d||1), ny=(yarn.y-cy)/(d||1); yarn.vx=nx*11+side*2; yarn.vy=ny*6-7;
+    Sound.jingle(); happy=Math.min(1,happy+0.3); lastAct=now; }
+}
+function drawToys(g){
+  for(const t of treats){ ctx.save(); ctx.translate(t.x,t.y); ctx.rotate(t.k*6);
+    ctx.fillStyle='#f2a65a'; ctx.beginPath(); ctx.ellipse(0,0,g.r*.12,g.r*.06,0,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(g.r*.1,0); ctx.lineTo(g.r*.18,-g.r*.06); ctx.lineTo(g.r*.18,g.r*.06); ctx.fill();
+    ctx.fillStyle='#5a3d2b'; ctx.beginPath(); ctx.arc(-g.r*.06,-g.r*.01,g.r*.012,0,Math.PI*2); ctx.fill(); ctx.restore(); }
+  if(paw){ paw.t+=0.07; const k=Math.sin(Math.min(1,paw.t)*Math.PI);
+    const bx=g.cx+paw.side*g.r*0.5, by=g.cy+g.r*0.9, px=bx+(paw.tx-bx)*k*0.8, py=by+(paw.ty-by)*k*0.8;
+    ctx.strokeStyle=`hsl(${fur.h},${fur.s}%,${fur.l}%)`; ctx.lineWidth=g.r*0.2; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(bx,by); ctx.lineTo(px,py); ctx.stroke();
+    ctx.fillStyle=`hsl(${fur.h},${fur.s}%,${Math.min(92,fur.l+6)}%)`; ctx.beginPath(); ctx.arc(px,py,g.r*0.13,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='hsl(345,62%,82%)'; ctx.beginPath(); ctx.arc(px,py+g.r*0.02,g.r*0.05,0,Math.PI*2); ctx.fill();
+    if(paw.t>=1) paw=null; }
+  if(yarn.on){ const R=W*0.045; ctx.save(); ctx.translate(yarn.x,yarn.y); ctx.rotate(yarn.rot);
+    ctx.fillStyle='hsl(332,62%,66%)'; ctx.beginPath(); ctx.arc(0,0,R,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='hsl(332,55%,52%)'; ctx.lineWidth=Math.max(1.5,R*0.08);
+    for(let i=-2;i<=2;i++){ ctx.beginPath(); ctx.ellipse(0,0,R*0.95,R*Math.abs(i)*0.22+R*0.1,i*0.6,0,Math.PI*2); ctx.stroke(); }
+    ctx.restore();
+    ctx.strokeStyle='hsl(332,55%,58%)'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(yarn.x,yarn.y+R*0.8);
+    ctx.quadraticCurveTo(yarn.x-yarn.vx*6,yarn.y+R*2, yarn.x-yarn.vx*10-R,yarn.y+R*1.6); ctx.stroke(); }
+}
 function spawnBubbles(x,y){ for(let i=0;i<3;i++) bubbles.push({x:x+(Math.random()*40-20),y:y+(Math.random()*40-20),
   r:4+Math.random()*11,vy:-(0.4+Math.random()*0.9),life:1}); }
 function spawnSparkle(x,y,n){ for(let i=0;i<n;i++) sparkle.push({x:x+(Math.random()*30-15),y:y+(Math.random()*30-15),
@@ -251,11 +319,19 @@ function draw(){
 
   // eyes (big, follow pointer, blink)
   const eyeY=g.cy-g.r*0.10, eyeDX=g.r*0.32, eyeR=g.r*0.15;
-  let lookX=0,lookY=0; if(ptr.x>0){ lookX=Math.max(-1,Math.min(1,(ptr.x-g.cx)/g.r))*eyeR*0.35; lookY=Math.max(-1,Math.min(1,(ptr.y-eyeY)/g.r))*eyeR*0.35; }
+  let lookX=0,lookY=0; const lookAt=(yarn.on&&tool==='yarn')?yarn:(treats[0]||ptr);
+  if(lookAt.x>0){ ptr._lx=lookAt.x; }
+  if(lookAt!==ptr && lookAt.x>0){ lookX=Math.max(-1,Math.min(1,(lookAt.x-g.cx)/g.r))*eyeR*0.35; lookY=Math.max(-1,Math.min(1,(lookAt.y-eyeY)/g.r))*eyeR*0.35; }
+  else if(ptr.x>0){ lookX=Math.max(-1,Math.min(1,(ptr.x-g.cx)/g.r))*eyeR*0.35; lookY=Math.max(-1,Math.min(1,(ptr.y-eyeY)/g.r))*eyeR*0.35; }
   const blink=(Math.sin(performance.now()/1500)>0.98)?0.12:1;
   const closeJoy = happy>0.7 && Math.sin(performance.now()/300)>0 ? 0.35 : 1;
+  const sleeping=asleep();
   const eyeOpen = Math.min(blink,closeJoy);
-  for(const sx of[-1,1]){
+  if(sleeping){ ctx.strokeStyle='#3a3348'; ctx.lineWidth=Math.max(2,W*0.006); ctx.lineCap='round';
+    for(const sx of[-1,1]){ ctx.beginPath(); ctx.arc(g.cx+sx*eyeDX,eyeY-eyeR*0.2,eyeR*0.7,0.25*Math.PI,0.75*Math.PI); ctx.stroke(); }
+    const now=performance.now(); if(now-lastZ>1300){ lastZ=now; zzz.push({x:g.cx+g.r*0.55,y:g.cy-g.r*0.75,life:1}); }
+  }
+  for(const sx of(sleeping?[]:[-1,1])){
     ctx.fillStyle='#fff'; ctx.beginPath(); ctx.ellipse(g.cx+sx*eyeDX,eyeY,eyeR,eyeR*eyeOpen,0,0,Math.PI*2); ctx.fill();
     ctx.fillStyle='#3a3348'; ctx.beginPath(); ctx.ellipse(g.cx+sx*eyeDX+lookX,eyeY+lookY,eyeR*0.6,eyeR*0.78*eyeOpen,0,0,Math.PI*2); ctx.fill();
     ctx.fillStyle='rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(g.cx+sx*eyeDX+lookX-eyeR*0.22,eyeY+lookY-eyeR*0.24,eyeR*0.18,0,Math.PI*2); ctx.fill();
@@ -266,6 +342,8 @@ function draw(){
   ctx.strokeStyle='#a86b82'; ctx.lineWidth=Math.max(1,W*0.004); ctx.lineCap='round';
   ctx.beginPath(); ctx.moveTo(g.cx,ny+g.r*0.05); ctx.quadraticCurveTo(g.cx-g.r*0.09,ny+g.r*0.14,g.cx-g.r*0.15,ny+g.r*0.08); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(g.cx,ny+g.r*0.05); ctx.quadraticCurveTo(g.cx+g.r*0.09,ny+g.r*0.14,g.cx+g.r*0.15,ny+g.r*0.08); ctx.stroke();
+  if(munchT>0){ const o=Math.abs(Math.sin(munchT*Math.PI*6))*g.r*0.07; ctx.fillStyle='#a86b82';
+    ctx.beginPath(); ctx.ellipse(g.cx,ny+g.r*0.13,g.r*0.06,o+1,0,0,Math.PI*2); ctx.fill(); }
   // whiskers
   ctx.strokeStyle='rgba(120,110,140,.5)';
   for(const sx of[-1,1]) for(let k=-1;k<=1;k++){ ctx.beginPath(); ctx.moveTo(g.cx+sx*g.r*0.12,ny);
@@ -282,6 +360,11 @@ function draw(){
   sparkle=sparkle.filter(p=>p.life>0); ctx.globalAlpha=1;
 
   fur.h=lerp(fur.h,furTarget.h,0.06); fur.s=lerp(fur.s,furTarget.s,0.06); fur.l=lerp(fur.l,furTarget.l,0.06);
+  // toys, treats and naps
+  stepToys(g); drawToys(g);
+  for(const z of zzz){ z.y-=0.5; z.x+=0.25; z.life-=0.006; ctx.save(); ctx.globalAlpha=Math.max(0,z.life);
+    ctx.fillStyle='#8a83b8'; ctx.font=`600 ${Math.round(g.r*(0.18+(1-z.life)*0.2))}px 'Segoe UI',sans-serif`; ctx.fillText('z',z.x,z.y); ctx.restore(); }
+  zzz=zzz.filter(z=>z.life>0);
   // floating joy hearts
   for(const h of hearts){ h.x+=h.vx; h.y+=h.vy; h.vy+=0.02; h.life-=0.012;
     ctx.save(); ctx.globalAlpha=Math.max(0,h.life); ctx.fillStyle='hsl(340,80%,72%)';
@@ -300,12 +383,13 @@ function draw(){
 /* Tools */
 document.querySelectorAll('.tool').forEach(el=>el.addEventListener('click',()=>{
   document.querySelectorAll('.tool').forEach(t=>t.classList.remove('active'));
-  el.classList.add('active'); tool=el.dataset.tool;
+  el.classList.add('active'); tool=el.dataset.tool; wake();
+  if(tool==='yarn' && !yarn.on){ yarn.on=true; yarn.x=W*0.15; yarn.y=H*0.2; yarn.vx=3; yarn.vy=0; Sound.jingle(); }
   if(tool!=='pet'&&Sound._purring){Sound.stopPurr();Sound._purring=false;}
 }));
 
 /* Color mixing */
-const PALETTE=[{n:'red',rgb:[224,90,90]},{n:'yellow',rgb:[240,205,80]},{n:'blue',rgb:[90,140,220]},{n:'white',rgb:[245,245,245]}];
+const PALETTE=[{n:'red',rgb:[224,90,90]},{n:'yellow',rgb:[240,205,80]},{n:'blue',rgb:[90,140,220]},{n:'pink',rgb:[240,150,190]},{n:'green',rgb:[110,190,120]},{n:'white',rgb:[245,245,245]},{n:'charcoal',rgb:[80,78,90]}];
 let mix=[]; const dropsEl=document.getElementById('drops');
 PALETTE.forEach(c=>{ const d=document.createElement('div'); d.className='drop'; d.style.background=`rgb(${c.rgb.join(',')})`; d.title=c.n;
   d.addEventListener('click',()=>{mix.push(c.rgb);Sound.pop();updateBowl();}); dropsEl.appendChild(d); });
