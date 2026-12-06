@@ -29,7 +29,7 @@
     text-shadow:0 2px 14px rgba(60,70,140,.45);opacity:0;transition:opacity .5s,transform .5s;pointer-events:none;text-align:center}
   #cheer.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
   #dock{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;padding:6px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:96vw;border-radius:26px}
-  .mode{appearance:none;border:0;background:transparent;color:var(--ink);font:700 14px var(--font);height:44px;padding:0 14px;border-radius:22px;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+  .mode,.scenebtn{appearance:none;border:0;background:transparent;color:var(--ink);font:700 14px var(--font);height:44px;padding:0 14px;border-radius:22px;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
   .mode[aria-pressed="true"]{background:var(--ink);color:#fff}
   .mode .e{font-size:19px}
   .sep{width:1px;height:26px;background:rgba(51,64,90,.15);margin:0 4px}
@@ -37,9 +37,9 @@
   input[type=range]{-webkit-appearance:none;appearance:none;width:110px;height:6px;border-radius:6px;background:linear-gradient(90deg,#b9d9f2,#dcc8f2);outline:none}
   input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--pick);cursor:pointer}
   input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--pick);cursor:pointer}
-  .mode:focus-visible,#back:focus-visible,input:focus-visible{outline:3px solid #f2b84b;outline-offset:2px}
+  .mode:focus-visible,.scenebtn:focus-visible,#back:focus-visible,input:focus-visible{outline:3px solid #f2b84b;outline-offset:2px}
   #hint{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);padding:9px 16px;font-size:14px;font-weight:600;color:var(--soft);transition:opacity .6s;text-align:center;max-width:90vw;pointer-events:none}
-  @media (max-width:640px){ .mode .t{display:none} label.pace input{width:80px} }
+  @media (max-width:640px){ .mode .t,.scenebtn .t{display:none} label.pace input{width:80px} }
 </style>
 </head>
 <body>
@@ -54,6 +54,8 @@
   <button class="mode" data-mode="wand" aria-pressed="false"><span class="e">🪄</span><span class="t">Wand</span></button>
   <button class="mode" data-mode="giant" aria-pressed="false"><span class="e">🔮</span><span class="t">Giant</span></button>
   <button class="mode" data-mode="colours" aria-pressed="false"><span class="e">🎨</span><span class="t">Colours</span></button>
+  <span class="sep"></span>
+  <button class="scenebtn" id="sceneBtn" title="Change the picture behind the bubbles"><span class="e">🖼️</span><span class="t">Scene</span></button>
   <span class="sep"></span>
   <label class="pace" title="How many bubbles">Calm<input id="pace" type="range" min="4" max="26" value="11" aria-label="Number of bubbles">Busy</label>
 </div>
@@ -154,6 +156,21 @@ document.querySelectorAll('.mode').forEach(btn=>btn.addEventListener('click',()=
 }));
 document.getElementById('pace').addEventListener('input',e=>density=+e.target.value);
 
+/* ---------- painted scenes (3D film style): meadow, underwater, sunset clouds, moonlit night ---------- */
+const SCENES=[1,2,3,4].map(k=>{ const i=new Image(); i.src=`bubble-art/scene${k}.webp`; return i; });
+let scene=Math.min(3,Math.max(0,+(localStorage.getItem('bubbleScene')||0))), prevScene=-1, fade=1;
+document.getElementById('sceneBtn').addEventListener('click',()=>{ prevScene=scene; scene=(scene+1)%SCENES.length; fade=0; localStorage.setItem('bubbleScene',scene); A.tone(A.note(7,261.63),{dur:.6,gain:.06}); });
+function drawScene(img,alpha){ if(!img.complete||!img.naturalWidth) return false;
+  // cover the screen, drifting very slowly
+  const s=Math.max(W/img.naturalWidth,H/img.naturalHeight)*1.06, w=img.naturalWidth*s, h=img.naturalHeight*s;
+  const dx=Math.sin(T*.05)*(w-W)*.4, dy=Math.cos(T*.04)*(h-H)*.3;
+  ctx.globalAlpha=alpha; ctx.drawImage(img,(W-w)/2+dx,(H-h)/2+dy,w,h); ctx.globalAlpha=1; return true; }
+function drawBackdrop(){
+  fade=Math.min(1,fade+1/90);   // a slow 1.5 second crossfade, never a flash
+  if(prevScene>=0&&fade<1) drawScene(SCENES[prevScene],1);
+  if(!drawScene(SCENES[scene],prevScene>=0?fade:1) && prevScene<0) drawSky();
+}
+
 /* ---------- drawing ---------- */
 function drawSky(){
   const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#bfe0fa'); g.addColorStop(.6,'#e6eefc'); g.addColorStop(1,'#f6ebfa');
@@ -186,7 +203,7 @@ let last=performance.now(), T=0;
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(.05,(now-last)/1000), f=dt*60; last=now; T+=dt;
-  drawSky();
+  drawBackdrop();
   for(const b of bubbles){
     b.wob*=Math.pow(.2,dt); b.spin+=dt*.2;
     if(b.held){ const max=Math.min(190,Math.min(W,H)*.32); b.r=Math.min(max,b.r+dt*55); b.wob=.5; if(inflate) inflate.set(.05,300+b.r*4); continue; }
