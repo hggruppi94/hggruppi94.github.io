@@ -44,13 +44,8 @@
   }
   addEventListener('resize', () => { if (on) resize(); });
 
-  function heroImage(cb) {
-    const prev = hero.pose; hero.pose = 1; buildHero();
-    let data = new XMLSerializer().serializeToString(document.getElementById('heroSvg'));
-    if (!/^<svg[^>]+xmlns=/.test(data)) data = data.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
-    hero.pose = prev; buildHero();
-    const im = new Image(); im.onload = () => cb(im); im.onerror = () => cb(null);
-    im.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(data)));
+  function heroImage(cb) { // the flying picture of the hero as designed
+    HeroArt.render(heroOpts({ pose: 1 })).then(cv => cb(cv)).catch(() => cb(null));
   }
   const elems = () => (hero.elems && hero.elems.length ? hero.elems : ['light']);
   const colours = () => elems().map(elemColor);
@@ -187,7 +182,7 @@
     // speed lines
     ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2;
     for (let i = 0; i < 4; i++) { const ly = hy - hs * .2 + i * hs * .13, lx = hx - hs * .45 - ((T * 400 + i * 60) % 80); ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx - 50, ly); ctx.stroke(); }
-    if (img) { ctx.save(); ctx.translate(hx, hy); ctx.rotate(Math.max(-.35, Math.min(.35, vx * .0012 + vy * .0009)) + .15); ctx.drawImage(img, -hs * .44, -hs * .5, hs * .88, hs); ctx.restore(); }
+    if (img) { ctx.save(); ctx.translate(hx, hy); ctx.rotate(Math.max(-.25, Math.min(.25, vx * .0009 + vy * .0007))); const iw = hs * 1.15 * img.width / img.height; ctx.drawImage(img, -iw / 2, -hs * .55, iw, hs * 1.15); ctx.restore(); }
     else { ctx.font = `${hs * .6}px serif`; ctx.fillText('🦸', hx, hy); }
     if (superT > 0) { // soft, slow warm glow around the hero (no full-screen white flash)
       superT -= dt * .45; const k = Math.max(0, superT), e = k * k * (3 - 2 * k), R = Math.max(W, H) * .55;

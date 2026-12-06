@@ -60,6 +60,7 @@
   @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.2%)}}
   .anim-float{animation:floaty 3.2s ease-in-out infinite;}
 </style>
+<script src="hero-render.js"></script>
 </head>
 <body>
 <div id="stage">
@@ -143,243 +144,18 @@ function shade(hex,amt){ let c=hex.replace('#',''); if(c.length===3) c=c.split('
   r=Math.max(0,Math.min(255,r+amt)); g=Math.max(0,Math.min(255,g+amt)); b=Math.max(0,Math.min(255,b+amt));
   return '#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join(''); }
 
-const HERO_STYLE=new URLSearchParams(location.search).get('style')||'comic';
-function buildHero(){
-  // Storybook-comic hero: big friendly head, rounded tube limbs, cel shading and one clean outline colour.
-  const skin=SKIN[hero.skin], skinD=shade(skin,-38), suit=SUIT[hero.suit], suitD=shade(suit,-48),
-        accent=ACCENT[hero.accent], accD=shade(accent,-55), hair=HAIRCOL[hero.hairCol], hairD=shade(hair,-34), hairL=shade(hair,48);
-  const bw=[0.88,1.0,1.16][hero.body];
-  const soft=HERO_STYLE==='soft', OL=soft?shade(suit,-90):'#2a2140', SW=soft?2:3;
-  const cx=150, hy=96;                       // head centre
-  const flying=hero.pose===1, crossed=hero.pose===2;
-  const sx=34*bw, wx=24*bw;                  // half shoulder and half waist width
-  const legW=17*bw, armW=14*bw;
-  let s='';
-
-  s+=`<defs>
-    <linearGradient id="suitG" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="${shade(suit,34)}"/><stop offset="0.55" stop-color="${suit}"/><stop offset="1" stop-color="${shade(suit,-26)}"/></linearGradient>
-    <linearGradient id="capeG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(accent,18)}"/><stop offset="1" stop-color="${shade(accent,-40)}"/></linearGradient>
-    <linearGradient id="hairG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(hair,26)}"/><stop offset="1" stop-color="${hair}"/></linearGradient>
-    <clipPath id="torsoClip"><path d="${torsoPath()}"/></clipPath>
-    <clipPath id="headClip"><ellipse cx="${cx}" cy="${hy}" rx="44" ry="42"/></clipPath>
-  </defs>`;
-
-  // A limb is two strokes along the same joints: a wide outline, then the colour inside it.
-  // Round caps and joins give smooth elbows and knees at every angle.
-  const pts=p=>'M '+p.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' L ');
-  const tube=(p,w,fill)=>`<path d="${pts(p)}" fill="none" stroke="${OL}" stroke-width="${w+SW*2}" stroke-linecap="round" stroke-linejoin="round"/>`+
-                         `<path d="${pts(p)}" fill="none" stroke="${fill}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
-  const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
-  const P=(d,fill,extra='')=>`<path d="${d}" fill="${fill}" stroke="${OL}" stroke-width="${SW}" stroke-linejoin="round" stroke-linecap="round" ${extra}/>`;
-  function torsoPath(){
-    return `M ${cx-13} 144 L ${cx-sx+8} 147 Q ${cx-sx-3} 150 ${cx-sx} 164 L ${cx-wx} 222 L ${cx-wx} 238 L ${cx+wx} 238 L ${cx+wx} 222 L ${cx+sx} 164 Q ${cx+sx+3} 150 ${cx+sx-8} 147 L ${cx+13} 144 Z`;
-  }
-  // Arm with a glove: the suit sleeve, then a glove cuff over the last part of the forearm, then the fist.
-  function arm(p){
-    let a=tube(p,armW,suit);
-    const e=p[p.length-1], b=p[p.length-2], c=lerp(b,e,.55);
-    a+=tube([c,e],armW+3,accent);
-    a+=`<circle cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="${(armW*.78).toFixed(1)}" fill="${accent}" stroke="${OL}" stroke-width="${SW}"/>`;
-    a+=`<circle cx="${(e[0]-2.5).toFixed(1)}" cy="${(e[1]-3).toFixed(1)}" r="${(armW*.22).toFixed(1)}" fill="#fff" opacity=".45"/>`;
-    return a;
-  }
-  // Leg with a boot over the lower part; standing feet get a rounded toe.
-  function leg(p,toe){
-    let a=tube(p,legW,suit);
-    const e=p[p.length-1], b=p[p.length-2], c=lerp(b,e,.35);
-    if(toe) a+=P(`M ${e[0]-toe*4} ${e[1]-8} Q ${e[0]+toe*20} ${e[1]-10} ${e[0]+toe*20} ${e[1]+3} Q ${e[0]+toe*20} ${e[1]+9} ${e[0]+toe*6} ${e[1]+9} L ${e[0]-toe*9} ${e[1]+9} Z`,accent);
-    a+=tube([c,e],legW+4,accent);
-    return a;
-  }
-
-  // ---- CAPE (behind everything) ----
-  if(hero.cape>0){
-    const len=hero.cape===1?304:230;
-    let d;
-    if(flying){ d=`M ${cx-sx+8} 148 Q ${cx-sx-52} 196 ${cx-sx-86} ${len-34} Q ${cx-sx-58} ${len-18} ${cx-sx-44} ${len-4} Q ${cx-30} ${len-36} ${cx-4} ${len-18}
-                  Q ${cx+16} ${len-60} ${cx+sx-6} 222 Q ${cx+sx+2} 180 ${cx+sx-8} 148 Z`; }
-    else { d=`M ${cx-sx+8} 148 Q ${cx-sx-34} 214 ${cx-sx-30} ${len} Q ${cx-sx-6} ${len+12} ${cx-20} ${len-2} Q ${cx} ${len+10} ${cx+20} ${len-2}
-                  Q ${cx+sx+6} ${len+12} ${cx+sx+30} ${len} Q ${cx+sx+34} 214 ${cx+sx-8} 148 Z`; }
-    s+=P(d,'url(#capeG)');
-  }
-
-  // ---- HAIR that falls behind the head ----
-  s+=hairBack(cx,hy,hair,hairD,hero.hair,OL,SW);
-
-  // ---- LEGS ----
-  if(flying){
-    s+=leg([[cx-11*bw,230],[cx-20*bw,270],[cx-34*bw,304]],0);
-    s+=leg([[cx+11*bw,230],[cx+32*bw,262],[cx+20*bw,296]],0);
-  } else {
-    s+=leg([[cx-12*bw,230],[cx-16*bw,268],[cx-19*bw,298]],-1);
-    s+=leg([[cx+12*bw,230],[cx+16*bw,268],[cx+19*bw,298]],1);
-  }
-
-  // ---- ARM behind the body (flying) ----
-  if(flying) s+=arm([[cx-sx+5,160],[cx-sx-16,192],[cx-sx-12,224]]);
-
-  // ---- NECK + TORSO ----
-  s+=P(`M ${cx-10} 132 L ${cx-10} 150 L ${cx+10} 150 L ${cx+10} 132 Z`,skin);
-  s+=P(torsoPath(),'url(#suitG)');
-  // cel shade on the far side, a soft chest highlight and side panels in the accent colour
-  s+=`<g clip-path="url(#torsoClip)">
-        <path d="M ${cx+10} 140 Q ${cx+4} 190 ${cx+14} 240 L ${cx+60} 240 L ${cx+60} 140 Z" fill="${suitD}" opacity=".28"/>
-        <ellipse cx="${cx-14*bw}" cy="170" rx="${14*bw}" ry="20" fill="#fff" opacity=".16"/>
-      </g>`;
-  s+=`<path d="M ${cx-12} 145 Q ${cx} 160 ${cx+12} 145" fill="none" stroke="${accent}" stroke-width="5" stroke-linecap="round"/>`;
-  s+=`<path d="M ${cx-12} 145 Q ${cx} 160 ${cx+12} 145" fill="none" stroke="${OL}" stroke-width="2" stroke-linecap="round" opacity=".6"/>`;
-  // belt with buckle
-  s+=`<rect x="${cx-wx-1}" y="219" width="${2*wx+2}" height="13" rx="5" fill="${accent}" stroke="${OL}" stroke-width="${SW}"/>`;
-  s+=`<rect x="${cx-9}" y="217" width="18" height="17" rx="5" fill="${shade(accent,30)}" stroke="${OL}" stroke-width="${SW}"/>`;
-
-  // ---- EMBLEM: a shield badge on the chest ----
-  const ey=crossed?172:184;
-  s+=P(`M ${cx} ${ey-18} Q ${cx+15} ${ey-18} ${cx+18} ${ey-13} Q ${cx+17} ${ey+6} ${cx} ${ey+18} Q ${cx-17} ${ey+6} ${cx-18} ${ey-13} Q ${cx-15} ${ey-18} ${cx} ${ey-18} Z`,accent);
-  s+=`<text x="${cx}" y="${ey+7}" font-size="19" text-anchor="middle" fill="${suitD}" font-family="system-ui,sans-serif" font-weight="900">${EMBLEMS[hero.emblem]}</text>`;
-
-  // ---- ARMS in front ----
-  if(crossed){
-    s+=arm([[cx+sx-5,160],[cx+sx+8,198],[cx-16,202]]);
-    s+=arm([[cx-sx+5,160],[cx-sx-8,192],[cx+18,192]]);
-  } else if(flying){
-    s+=arm([[cx+sx-5,160],[cx+sx+20,128],[cx+sx+32,92]]);
-  } else { // hands on hips
-    s+=arm([[cx-sx+5,160],[cx-sx-24,194],[cx-wx-3,222]]);
-    s+=arm([[cx+sx-5,160],[cx+sx+24,194],[cx+wx+3,222]]);
-  }
-
-  // ---- HEAD ----
-  for(const k of [-1,1]){ s+=`<circle cx="${cx+k*43}" cy="${hy+6}" r="9" fill="${skin}" stroke="${OL}" stroke-width="${SW}"/>`;
-    s+=`<path d="M ${cx+k*44} ${hy+2} q ${k*3} 4 0 8" fill="none" stroke="${skinD}" stroke-width="2.4" stroke-linecap="round"/>`; }
-  s+=`<ellipse cx="${cx}" cy="${hy}" rx="44" ry="42" fill="${skin}" stroke="${OL}" stroke-width="${SW}"/>`;
-  s+=`<g clip-path="url(#headClip)"><ellipse cx="${cx+30}" cy="${hy+22}" rx="34" ry="40" fill="${skinD}" opacity=".22"/>
-        <ellipse cx="${cx-16}" cy="${hy-18}" rx="18" ry="12" fill="#fff" opacity=".2"/></g>`;
-  // cheeks
-  s+=`<ellipse cx="${cx-26}" cy="${hy+16}" rx="8" ry="5" fill="#ff7f8f" opacity=".32"/><ellipse cx="${cx+26}" cy="${hy+16}" rx="8" ry="5" fill="#ff7f8f" opacity=".32"/>`;
-
-  // ---- FACE ----
-  if(hero.gear!==2){ // domino mask (the visor replaces it)
-    s+=P(`M ${cx-38} ${hy-5} Q ${cx-32} ${hy-18} ${cx-15} ${hy-14} Q ${cx} ${hy-10} ${cx+15} ${hy-14} Q ${cx+32} ${hy-18} ${cx+38} ${hy-5}
-          Q ${cx+35} ${hy+13} ${cx+17} ${hy+13} Q ${cx+5} ${hy+12} ${cx} ${hy+6} Q ${cx-5} ${hy+12} ${cx-17} ${hy+13} Q ${cx-35} ${hy+13} ${cx-38} ${hy-5} Z`,accent);
-  }
-  for(const k of [-1,1]){ const ex=cx+k*16, eyY=hy+1;
-    s+=`<ellipse cx="${ex}" cy="${eyY}" rx="8.5" ry="9.5" fill="#fff" stroke="${OL}" stroke-width="2"/>`;
-    s+=`<circle cx="${ex+1.5}" cy="${eyY+1}" r="5.6" fill="#3b2a24"/><circle cx="${ex+1.5}" cy="${eyY+1}" r="2.8" fill="#120c18"/>`;
-    s+=`<circle cx="${ex+3.4}" cy="${eyY-2}" r="2" fill="#fff"/><circle cx="${ex-.6}" cy="${eyY+3.6}" r=".9" fill="#fff"/>`;
-    // brave eyebrows
-    s+=`<path d="M ${cx+k*8} ${hy-20} Q ${cx+k*18} ${hy-25} ${cx+k*28} ${hy-23}" fill="none" stroke="${hairD}" stroke-width="4.5" stroke-linecap="round"/>`;
-  }
-  s+=`<path d="M ${cx-3} ${hy+15} Q ${cx} ${hy+18} ${cx+3} ${hy+15}" fill="none" stroke="${skinD}" stroke-width="2.6" stroke-linecap="round"/>`;
-  // big open smile
-  s+=P(`M ${cx-12} ${hy+23} Q ${cx} ${hy+26} ${cx+12} ${hy+23} Q ${cx+10} ${hy+35} ${cx} ${hy+35} Q ${cx-10} ${hy+35} ${cx-12} ${hy+23} Z`,'#7a2a3c','stroke-width="2.6"');
-  s+=`<path d="M ${cx-9.5} ${hy+24.5} Q ${cx} ${hy+27} ${cx+9.5} ${hy+24.5} L ${cx+9} ${hy+27} Q ${cx} ${hy+29.5} ${cx-9} ${hy+27} Z" fill="#fff"/>`;
-  s+=`<ellipse cx="${cx}" cy="${hy+32.4}" rx="5.2" ry="2.4" fill="#ff8fa3"/>`;
-
-  // ---- HAIR on top ----
-  s+=hairFront(cx,hy,hair,hairD,hairL,hero.hair,OL,SW);
-
-  // ---- GEAR ----
-  s+=gearSVG(cx,hy,hero.gear,accent,OL,SW);
-
-  svg.innerHTML=s;
+let heroDrawId=0;
+// The hero is an AI-painted picture repainted to the chosen colours (hero-render.js); it sits inside the SVG
+// so the floating animation and the Fly! mode keep working as before.
+function heroOpts(over){ return Object.assign({ pose:hero.pose, hair:hero.hair, cape:hero.cape, gear:hero.gear, emblem:hero.emblem,
+  emblemGlyph:EMBLEMS[hero.emblem], suit:SUIT[hero.suit], suitDark:shade(SUIT[hero.suit],-60), accent:ACCENT[hero.accent],
+  hairCol:HAIRCOL[hero.hairCol], skin:SKIN[hero.skin] }, over||{}); }
+async function buildHero(){
+  const id=++heroDrawId, cv=await HeroArt.render(heroOpts());
+  if(!cv || id!==heroDrawId) return;
+  const k=[0.93,1,1.08][hero.body], h=302, w=cv.width/cv.height*h*k;
+  svg.innerHTML=`<image href="${cv.toDataURL('image/png')}" x="${150-w/2}" y="36" width="${w}" height="${h}" preserveAspectRatio="none"/>`;
 }
-
-function hairBack(cx,hy,col,colD,style,OL,sw){
-  if(style===1){ // long: falls past the shoulders
-    return `<path d="M ${cx-44} ${hy-12} Q ${cx-60} ${hy+30} ${cx-48} ${hy+70} Q ${cx-30} ${hy+80} ${cx} ${hy+74} Q ${cx+30} ${hy+80} ${cx+48} ${hy+70} Q ${cx+60} ${hy+30} ${cx+44} ${hy-12} Z"
-      fill="${colD}" stroke="${OL}" stroke-width="${sw}" stroke-linejoin="round"/>`;
-  }
-  if(style===4){ // ponytail swinging out to one side
-    return `<path d="M ${cx+18} ${hy-40} Q ${cx+72} ${hy-52} ${cx+70} ${hy+4} Q ${cx+68} ${hy+38} ${cx+50} ${hy+54} Q ${cx+58} ${hy+18} ${cx+44} ${hy-8} Q ${cx+36} ${hy-22} ${cx+18} ${hy-26} Z"
-      fill="${colD}" stroke="${OL}" stroke-width="${sw}" stroke-linejoin="round"/>`;
-  }
-  if(style===2){ // curls frame the whole head
-    return cloud(curlRing(cx,hy,[[-46,-6,15],[-48,14,13],[46,-6,15],[48,14,13]]),col,colD,OL);
-  }
-  return '';
-}
-function curlRing(cx,hy,extra){
-  const c=[]; for(let i=0;i<=8;i++){ const a=Math.PI*(1.04+i*0.115); c.push([cx+Math.cos(a)*42,hy-4+Math.sin(a)*40,15]); }
-  return c.concat(extra.map(e=>[cx+e[0],hy+e[1],e[2]]));
-}
-// Circles drawn twice: outlined, then plain on top, so only the outer edge of the cloud gets a line.
-function cloud(circles,col,colD,OL){
-  let a='',b='';
-  circles.forEach((c,i)=>{ a+=`<circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${c[2]}" fill="${col}" stroke="${OL}" stroke-width="6"/>`;
-    b+=`<circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${c[2]}" fill="${i%2?colD:col}"/>`; });
-  return a+b;
-}
-function hairFront(cx,hy,col,colD,colL,style,OL,sw){
-  const P=(d,f)=>`<path d="${d}" fill="${f}" stroke="${OL}" stroke-width="${sw}" stroke-linejoin="round"/>`;
-  const shine=(d)=>`<path d="${d}" fill="none" stroke="${colL}" stroke-width="3.5" stroke-linecap="round" opacity=".55"/>`;
-  if(style===0){ // short with a swept fringe
-    return P(`M ${cx-45} ${hy+2} C ${cx-50} ${hy-40} ${cx-28} ${hy-54} ${cx} ${hy-52} C ${cx+30} ${hy-54} ${cx+50} ${hy-40} ${cx+45} ${hy+2}
-      Q ${cx+40} ${hy-14} ${cx+30} ${hy-22} Q ${cx+14} ${hy-26} ${cx+2} ${hy-20} Q ${cx-6} ${hy-34} ${cx-22} ${hy-26} Q ${cx-38} ${hy-18} ${cx-45} ${hy+2} Z`,'url(#hairG)')
-      +shine(`M ${cx-22} ${hy-42} Q ${cx-6} ${hy-48} ${cx+10} ${hy-45}`);
-  }
-  if(style===1){ // long: crown, centre parting and side locks in front of the ears
-    return P(`M ${cx-46} ${hy+26} C ${cx-54} ${hy-40} ${cx-28} ${hy-56} ${cx} ${hy-54} C ${cx+28} ${hy-56} ${cx+54} ${hy-40} ${cx+46} ${hy+26}
-      Q ${cx+40} ${hy+6} ${cx+38} ${hy-12} Q ${cx+24} ${hy-30} ${cx+2} ${hy-30} L ${cx} ${hy-36} L ${cx-2} ${hy-30} Q ${cx-24} ${hy-30} ${cx-38} ${hy-12} Q ${cx-40} ${hy+6} ${cx-46} ${hy+26} Z`,'url(#hairG)')
-      +shine(`M ${cx-28} ${hy-40} Q ${cx-14} ${hy-48} ${cx-4} ${hy-47}`);
-  }
-  if(style===2){ // curly fringe
-    const top=[]; for(let i=0;i<7;i++){ const a=Math.PI*(1.1+i*0.133); top.push([cx+Math.cos(a)*36,hy-8+Math.sin(a)*38,12]); }
-    for(let i=0;i<4;i++) top.push([cx-27+i*18,hy-26+(i%2)*3,10]);
-    return cloud(top,col,colD,OL);
-  }
-  if(style===3){ // buzz cut: close to the head with a little texture
-    let s=P(`M ${cx-43} ${hy-4} C ${cx-46} ${hy-40} ${cx-24} ${hy-47} ${cx} ${hy-46} C ${cx+24} ${hy-47} ${cx+46} ${hy-40} ${cx+43} ${hy-4}
-      Q ${cx+36} ${hy-22} ${cx} ${hy-24} Q ${cx-36} ${hy-22} ${cx-43} ${hy-4} Z`,col);
-    for(let i=0;i<14;i++){ const a=Math.PI*(1.12+i*0.055), r=34+(i%3)*3; s+=`<circle cx="${(cx+Math.cos(a)*r).toFixed(1)}" cy="${(hy-6+Math.sin(a)*r*.95).toFixed(1)}" r="1.3" fill="${colD}"/>`; }
-    return s;
-  }
-  if(style===4){ // ponytail: hair swept back, band where the tail starts
-    return P(`M ${cx-45} ${hy+2} C ${cx-50} ${hy-40} ${cx-26} ${hy-54} ${cx} ${hy-52} C ${cx+28} ${hy-54} ${cx+50} ${hy-40} ${cx+45} ${hy+2}
-      Q ${cx+38} ${hy-18} ${cx+18} ${hy-24} Q ${cx-10} ${hy-28} ${cx-30} ${hy-18} Q ${cx-42} ${hy-10} ${cx-45} ${hy+2} Z`,'url(#hairG)')
-      +`<ellipse cx="${cx+30}" cy="${hy-38}" rx="7" ry="9" fill="${accentSafe()}" stroke="${OL}" stroke-width="${sw}" transform="rotate(35 ${cx+30} ${hy-38})"/>`
-      +shine(`M ${cx-24} ${hy-42} Q ${cx-8} ${hy-49} ${cx+8} ${hy-47}`);
-  }
-  if(style===5){ // spiky
-    const spikes=[[-46,2],[-50,-30],[-40,-40],[-44,-62],[-22,-50],[-18,-74],[-2,-54],[8,-78],[16,-54],[34,-70],[34,-46],[54,-50],[44,-28],[50,-6],[45,2]];
-    let d=`M ${cx+spikes[0][0]} ${hy+spikes[0][1]} `; spikes.slice(1).forEach(p=>d+=`L ${cx+p[0]} ${hy+p[1]} `);
-    d+=`Q ${cx+36} ${hy-16} ${cx+26} ${hy-20} L ${cx+18} ${hy-14} L ${cx+10} ${hy-24} L ${cx} ${hy-16} L ${cx-10} ${hy-26} L ${cx-20} ${hy-16} L ${cx-30} ${hy-22} Q ${cx-40} ${hy-12} ${cx-46} ${hy+2} Z`;
-    return P(d,'url(#hairG)')+shine(`M ${cx-20} ${hy-40} L ${cx-12} ${hy-58}`)+shine(`M ${cx+4} ${hy-42} L ${cx+8} ${hy-62}`);
-  }
-  return '';
-}
-function accentSafe(){ return ACCENT[hero.accent]; }
-function gearSVG(cx,hy,gear,accent,OL,sw){
-  if(gear===1){ // round glasses
-    return `<circle cx="${cx-16}" cy="${hy+1}" r="12.5" fill="rgba(150,205,255,.22)" stroke="${OL}" stroke-width="3.2"/>
-      <circle cx="${cx+16}" cy="${hy+1}" r="12.5" fill="rgba(150,205,255,.22)" stroke="${OL}" stroke-width="3.2"/>
-      <path d="M ${cx-4} ${hy-1} Q ${cx} ${hy-4} ${cx+4} ${hy-1}" fill="none" stroke="${OL}" stroke-width="3.2"/>
-      <path d="M ${cx-23} ${hy-5} l 5 -4 M ${cx+9} ${hy-5} l 5 -4" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>`;
-  }
-  if(gear===2){ // sleek visor across the eyes
-    return `<path d="M ${cx-42} ${hy-4} Q ${cx} ${hy-16} ${cx+42} ${hy-4} Q ${cx+40} ${hy+12} ${cx+22} ${hy+12} Q ${cx} ${hy+8} ${cx-22} ${hy+12} Q ${cx-40} ${hy+12} ${cx-42} ${hy-4} Z"
-        fill="rgba(80,200,255,.62)" stroke="${OL}" stroke-width="${sw}" stroke-linejoin="round"/>
-      <path d="M ${cx-28} ${hy-5} Q ${cx-10} ${hy-10} ${cx+8} ${hy-9}" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".75"/>`;
-  }
-  if(gear===3){ // crown with gems
-    const y=hy-46;
-    return `<path d="M ${cx-26} ${y+12} L ${cx-28} ${y-14} L ${cx-13} ${y-2} L ${cx} ${y-22} L ${cx+13} ${y-2} L ${cx+28} ${y-14} L ${cx+26} ${y+12} Q ${cx} ${y+18} ${cx-26} ${y+12} Z"
-        fill="#ffd23f" stroke="${OL}" stroke-width="${sw}" stroke-linejoin="round"/>
-      <circle cx="${cx}" cy="${y+4}" r="4.5" fill="#ff5d73" stroke="${OL}" stroke-width="2"/>
-      <circle cx="${cx-16}" cy="${y+6}" r="3" fill="#4fa3ff" stroke="${OL}" stroke-width="1.8"/><circle cx="${cx+16}" cy="${y+6}" r="3" fill="#4fc27a" stroke="${OL}" stroke-width="1.8"/>
-      <path d="M ${cx-20} ${y-6} L ${cx-18} ${y+6}" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".7"/>`;
-  }
-  if(gear===4){ // headband with tails
-    return `<path d="M ${cx+40} ${hy-24} Q ${cx+62} ${hy-30} ${cx+70} ${hy-14} Q ${cx+58} ${hy-20} ${cx+44} ${hy-16} Z" fill="${shade(accent,-30)}" stroke="${OL}" stroke-width="${sw}" stroke-linejoin="round"/>
-      <path d="M ${cx+42} ${hy-18} Q ${cx+60} ${hy-12} ${cx+62} ${hy+4} Q ${cx+52} ${hy-8} ${cx+40} ${hy-12} Z" fill="${shade(accent,-30)}" stroke="${OL}" stroke-width="${sw}" stroke-linejoin="round"/>
-      <path d="M ${cx-45} ${hy-16} Q ${cx} ${hy-34} ${cx+45} ${hy-16} L ${cx+44} ${hy-6} Q ${cx} ${hy-24} ${cx-44} ${hy-6} Z" fill="${accent}" stroke="${OL}" stroke-width="${sw}" stroke-linejoin="round"/>`;
-  }
-  if(gear===5){ // halo, a soft steady glow (no animation)
-    return `<ellipse cx="${cx}" cy="${hy-64}" rx="30" ry="9" fill="none" stroke="#fff2a8" stroke-width="10" opacity=".25"/>
-      <ellipse cx="${cx}" cy="${hy-64}" rx="30" ry="9" fill="none" stroke="#ffe27a" stroke-width="5"/>`;
-  }
-  return '';
-}
-
 /* ================= Power FX on canvas (overlay) ================= */
 const fxc=document.getElementById('fxCanvas'), fctx=fxc.getContext('2d');
 let fx=[];
