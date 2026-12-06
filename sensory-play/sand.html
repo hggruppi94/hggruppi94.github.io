@@ -75,6 +75,12 @@ const canvas=document.getElementById('tray'), ctx=canvas.getContext('2d');
 const off=document.createElement('canvas'), octx=off.getContext('2d');
 let W,H,DPR,C,gw,gh,h,wet,grain,img,frame,undoStack=[];
 const SANDS=[ {n:'Beach',c:[232,204,152]}, {n:'Pink',c:[238,190,190]}, {n:'Moon',c:[196,202,214]}, {n:'Mint',c:[188,222,198]}, {n:'Lilac',c:[214,196,232]}, {n:'Night',c:[96,92,120]} ];
+/* painted toy miniatures (3D film style) stand in for the emoji when loaded */
+const ART={'🐢':'turtle','🌳':'tree','🏠':'house','🐚':'shell','⭐':'star','🦋':'butterfly','🪨':'rock','🐟':'fish','🦖':'dino','🌼':'flower','🧸':'bear','🚗':'car','🐶':'dog','🐱':'cat','🧚':'fairy','🏰':'castle','🌈':'rainbow','❤️':'heart','💎':'gem','🪙':'coin','🔮':'crystal','🦪':'oyster','🌟':'sparkle','💖':'pinkheart'};
+const ARTIMG={}; for(const [e,n] of Object.entries(ART)){ const i=new Image(); i.src=`sand-art/${n}.webp`; ARTIMG[e]=i; }
+function drawToy(e,x,y,s){ const i=ARTIMG[e];
+  if(i&&i.complete&&i.naturalWidth){ const k=s*1.15/Math.max(i.naturalWidth,i.naturalHeight), w=i.naturalWidth*k, h=i.naturalHeight*k; ctx.drawImage(i,x-w/2,y-h/2,w,h); }
+  else { ctx.font=`${s}px serif`; ctx.fillText(e,x,y); } }
 let sand=SANDS[0].c, tool='dig', brush=10, found=0, treasures=[], figures=[], figPick='🐢', grains=[];
 const FIGS=['🐢','🌳','🏠','🐚','⭐','🦋','🪨','🐟','🦖','🌼','🧸','🚗','🐶','🐱','🧚','🏰','🌈','❤️'];
 
@@ -177,7 +183,7 @@ function apply(p,first){
 Kit.onPointer(canvas,{
   down(p){
     hint.style.opacity=0;
-    if(tool==='figures'){ const f=figAt(p.x,p.y); if(f){ p.fig=f; f.lift=1; } else { snapshot(); const nf={e:figPick,x:p.x,y:p.y,s:Math.min(W,H)*.08,lift:1,rot:rand(-.1,.1)}; figures.push(nf); p.fig=nf; A.tone(A.note(4,261.63),{dur:.4,gain:.08,type:'triangle'}); } return; }
+    if(tool==='figures'){ const f=figAt(p.x,p.y); if(f){ p.fig=f; f.lift=1; } else { snapshot(); const nf={e:figPick,x:p.x,y:p.y,s:Math.min(W,H)*.1,lift:1,rot:rand(-.1,.1)}; figures.push(nf); p.fig=nf; A.tone(A.note(4,261.63),{dur:.4,gain:.08,type:'triangle'}); } return; }
     snapshot(); p.lastStamp=0; prevG=null; apply(p,true);
   },
   move(p){
@@ -206,7 +212,7 @@ const sandsEl=document.getElementById('sands');
 SANDS.forEach((s,k)=>{ const b=document.createElement('button'); b.className='sw'; b.title=s.n+' sand'; b.setAttribute('aria-label',s.n+' sand'); b.setAttribute('aria-pressed',String(k===0)); b.style.background=`rgb(${s.c})`;
   b.onclick=()=>{ sand=s.c; sandsEl.querySelectorAll('.sw').forEach(o=>o.setAttribute('aria-pressed',String(o===b))); A.noise({freq:1800,dur:.25,gain:.05}); }; sandsEl.appendChild(b); });
 const figsEl=document.getElementById('figs');
-FIGS.forEach((e,k)=>{ const b=document.createElement('button'); b.className='fig'; b.textContent=e; b.setAttribute('aria-pressed',String(k===0));
+FIGS.forEach((e,k)=>{ const b=document.createElement('button'); b.className='fig'; b.setAttribute('aria-label',ART[e]||e); b.innerHTML=ART[e]?`<img src="sand-art/${ART[e]}.webp" alt="" style="width:36px;height:36px;object-fit:contain;pointer-events:none">`:e; b.setAttribute('aria-pressed',String(k===0));
   b.onclick=()=>{ figPick=e; figsEl.querySelectorAll('.fig').forEach(o=>o.setAttribute('aria-pressed',String(o===b))); }; figsEl.appendChild(b); });
 
 /* ---------- render ---------- */
@@ -264,14 +270,14 @@ function render(T){
   ctx.textAlign='center'; ctx.textBaseline='middle';
   for(const t of treasures){ if(!t.found) continue; const x=frame+t.x*C, y=frame+t.y*C, s=Math.max(22,brush*C*.9);
     if(t.glow>0){ const g=ctx.createRadialGradient(x,y,0,x,y,s*2); g.addColorStop(0,`rgba(255,240,170,${t.glow*.8})`); g.addColorStop(1,'rgba(255,240,170,0)'); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,s*2,0,TAU); ctx.fill(); t.glow=Math.max(0,t.glow-.01); }
-    ctx.font=`${s}px serif`; ctx.fillText(t.e,x,y); }
+    drawToy(t.e,x,y,s); }
   // pouring grains
   for(const g of grains){ g.y+=g.vy; g.vy+=.6; g.life--; ctx.fillStyle=`rgba(${sand},.9)`; ctx.fillRect(g.x,g.y,2,2); }
   grains=grains.filter(g=>g.life>0);
   // figures with soft shadows
   for(const f of figures){ const lift=f.lift?10:0;
     ctx.fillStyle='rgba(40,25,10,.28)'; ctx.beginPath(); ctx.ellipse(f.x+6+lift*.5,f.y+f.s*.38+lift*.3,f.s*.34,f.s*.1,0,0,TAU); ctx.fill();
-    ctx.save(); ctx.translate(f.x,f.y-lift); ctx.rotate(f.rot); ctx.font=`${f.s}px serif`; ctx.fillText(f.e,0,0); ctx.restore(); }
+    ctx.save(); ctx.translate(f.x,f.y-lift); ctx.rotate(f.rot); drawToy(f.e,0,0,f.s); ctx.restore(); }
 }
 
 let last=performance.now(), T=0;
