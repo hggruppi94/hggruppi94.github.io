@@ -98,6 +98,19 @@
     pointers: new Map(),
     rand: (a, b) => a + Math.random() * (b - a),
     note: noteFreq,
+    /* painted backdrop for a room: covers the screen with a very slow drift, then the room's own colour wash on top
+       so the glowing animation still stands out. Returns false until the picture has loaded. */
+    backdrop(id, wash, washAlpha, anchorY) {
+      let im = BACK[id];
+      if (im === undefined) { im = BACK[id] = new Image(); im.src = 'art/' + id + '.webp'; }
+      if (!im.complete || !im.naturalWidth) return false;
+      const { W, H, t } = S, sc = Math.max(W / im.naturalWidth, H / im.naturalHeight) * 1.06;
+      const w = im.naturalWidth * sc, h = im.naturalHeight * sc;
+      const x = (W - w) / 2 + Math.sin(t * 0.021) * (w - W) * 0.4, y = (H - h) * (anchorY == null ? 0.5 : anchorY) + Math.sin(t * 0.017 + 1) * (h - H) * 0.15;
+      ctx.drawImage(im, x, y, w, h);
+      if (wash) { ctx.globalAlpha = washAlpha == null ? 0.45 : washAlpha; ctx.fillStyle = wash; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+      return true;
+    },
     glow(x, y, r, color, alpha) {
       const g = ctx.createRadialGradient(x, y, 0, x, y, r);
       g.addColorStop(0, color); g.addColorStop(1, 'rgba(0,0,0,0)');
@@ -107,6 +120,7 @@
     pan(x) { return (x / S.W) * 1.6 - 0.8; }
   };
   let scene = null, sceneId = null;
+  const BACK = {};
 
   function resize() {
     S.DPR = PREVIEW ? 0.75 : Math.min(window.devicePixelRatio || 1, 2);
