@@ -32,20 +32,39 @@
   input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--pick);cursor:pointer}
   input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--pick);cursor:pointer}
   .b:focus-visible,#back:focus-visible,input:focus-visible{outline:3px solid var(--pick);outline-offset:2px}
-  #hint{position:fixed;left:50%;top:64px;transform:translateX(-50%);padding:9px 16px;font-size:14px;font-weight:600;color:var(--soft);transition:opacity .6s;text-align:center;max-width:90vw;pointer-events:none}
-  @media (max-width:720px){ .b .t{display:none} label.tempo span{display:none} }
+  #hint{position:fixed;left:50%;top:132px;transform:translateX(-50%);padding:9px 16px;font-size:14px;font-weight:600;color:var(--soft);transition:opacity .6s;text-align:center;max-width:90vw;pointer-events:none}
+  #strip{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:center;padding:5px 8px;max-width:min(96vw,820px)}
+  #strip .grp{display:flex;gap:3px;align-items:center}
+  #strip .lab{font-size:12px;font-weight:700;color:var(--soft);padding:0 4px}
+  .s{appearance:none;border:0;background:rgba(238,243,255,.08);color:var(--ink);font:800 14px var(--font);height:36px;min-width:36px;padding:0 9px;border-radius:18px;cursor:pointer}
+  .s[aria-pressed="true"]{background:var(--ink);color:#16243f}
+  .s.off{opacity:.38}
+  .s.chain{background:rgba(255,210,122,.22);min-width:30px;padding:0 7px}
+  .s.chain.now{background:var(--pick);color:#16243f}
+  .s:focus-visible{outline:3px solid var(--pick);outline-offset:2px}
+  body.show #dock, body.show #strip .grp:not(.keep){display:none}
+  body.show #addbed{display:none}
+  @media (max-width:720px){ .b .t{display:none} label.tempo span{display:none} #back{top:auto;bottom:calc(150px + env(safe-area-inset-bottom))} }
 </style>
 </head>
 <body>
 <canvas id="garden" aria-label="A moonlit music garden. Touch the ground or sky to plant singing flowers. A moonbeam plays them in a loop."></canvas>
 <a id="back" class="chip" href="dashboard.html" target="_top">‹ Menu</a>
-<div id="hint" class="chip">Tap anywhere to plant a flower. Tall flowers sing high, short ones sing low.</div>
+<div id="strip" class="chip">
+  <div class="grp" role="group" aria-label="Flower beds"><span class="lab">Bed</span><span id="beds"></span></div>
+  <div class="grp" role="group" aria-label="Hear"><span class="lab">Hear</span><span id="ears"></span></div>
+  <div class="grp keep" role="group" aria-label="My song"><span class="lab">Song</span><span id="chain"></span><button class="s" id="addbed" aria-label="Add this bed to the song">＋</button></div>
+  <div class="grp keep"><button class="s" id="show">▶ Play my song</button></div>
+  <div class="grp" role="group" aria-label="Saved songs"><span class="lab">Saved</span><span id="slots"></span></div>
+</div>
+<div id="hint" class="chip">Tap to plant. Tall flowers sing high, short ones low. Fill beds A to D, then add them to your song.</div>
 <div id="dock" class="chip">
   <div class="row" role="group" aria-label="Seeds">
     <button class="b seed" data-kind="bell" aria-pressed="true"><span class="e">🔔</span><span class="t">Bluebell</span></button>
     <button class="b seed" data-kind="tulip" aria-pressed="false"><span class="e">🌷</span><span class="t">Tulip</span></button>
     <button class="b seed" data-kind="puff" aria-pressed="false"><span class="e">🌼</span><span class="t">Puffball</span></button>
     <button class="b seed" data-kind="shroom" aria-pressed="false"><span class="e">🍄</span><span class="t">Drum mushroom</span></button>
+    <button class="b seed" data-kind="frog" aria-pressed="false"><span class="e">🐸</span><span class="t">Frog bass</span></button>
   </div>
   <div class="row">
     <button class="b" id="play" aria-pressed="true"><span class="e">⏸</span><span class="t">Pause</span></button>
@@ -68,12 +87,13 @@ let W,H,DPR,ground,top,colX=[];
 const STEPS=16, PITCHES=12;
 const MOODS={ sunny:{steps:[0,2,4,7,9],base:261.63}, dreamy:{steps:[0,3,5,7,10],base:220}, faraway:{steps:[0,2,3,7,8],base:246.94} };
 let mood='sunny', kind='bell', playing=true, bpm=80, step=-1, stepT=0, beamX=0;
-let flowers=Kit.store.get('garden.flowers',[]), petals=[], pollen=[], flies=[], stars=[];
+let flowers=[], petals=[], pollen=[], flies=[], stars=[];
 const KIND={
   bell:{hue:220,sat:80,light:72},
   tulip:{hue:345,sat:78,light:66},
   puff:{hue:48,sat:95,light:70},
-  shroom:{hue:12,sat:70,light:58}
+  shroom:{hue:12,sat:70,light:58},
+  frog:{hue:120,sat:55,light:55}
 };
 function layout(){
   DPR=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight;
@@ -84,9 +104,47 @@ function layout(){
   if(!flies.length) for(let i=0;i<18;i++) flies.push({x:rand(0,W),y:rand(top,ground),p:rand(0,TAU)});
 }
 addEventListener('resize',layout); layout();
-const save=()=>Kit.store.set('garden.flowers',flowers.map(f=>({c:f.c,p:f.p,k:f.k})));
-flowers=flowers.map(f=>({c:f.c,p:f.p,k:f.k,b:0,grow:1,wob:0}));
+/* ---------- songs: 4 saved songs, each with 4 flower beds and a running order ---------- */
+const BEDS=['A','B','C','D'], KINDS=['bell','tulip','puff','shroom','frog'], EMO={bell:'🔔',tulip:'🌷',puff:'🌼',shroom:'🍄',frog:'🐸'};
+const blank=()=>({beds:[[],[],[],[]],chain:[0],mood:'sunny',bpm:80});
+let songs=Kit.store.get('garden.songs',null), slot=Kit.store.get('garden.slot',0), song, bed=0, hear={}, show=false, chainPos=0;
+if(!Array.isArray(songs)||songs.length!==4){ songs=[blank(),blank(),blank(),blank()]; songs[0].beds[0]=Kit.store.get('garden.flowers',[]); }
+const plain=f=>({c:f.c,p:f.p,k:f.k}), live=f=>({c:f.c,p:f.p,k:f.k,b:0,grow:1,wob:0});
+function save(){ song.mood=mood; song.bpm=bpm; Kit.store.set('garden.songs',songs.map(g=>({beds:g.beds.map(b=>b.map(plain)),chain:g.chain,mood:g.mood,bpm:g.bpm}))); Kit.store.set('garden.slot',slot); }
+function setBed(i){ bed=i; flowers=song.beds[i]; renderStrip(); }
+function loadSlot(i){
+  slot=i; song=songs[i]; song.beds=song.beds.map(b=>b.map(live)); if(!song.chain||!song.chain.length) song.chain=[0];
+  mood=song.mood||'sunny'; bpm=song.bpm||80; document.getElementById('tempo').value=bpm;
+  document.querySelectorAll('.mood').forEach(o=>o.setAttribute('aria-pressed',String(o.dataset.mood===mood)));
+  setBed(song.chain[0]); save();
+}
+const $=id=>document.getElementById(id);
+function btn(txt,cls,on,label){ const b=document.createElement('button'); b.className='s '+(cls||''); b.textContent=txt; b.onclick=on; if(label) b.setAttribute('aria-label',label); return b; }
+function renderStrip(){
+  const beds=$('beds'); beds.innerHTML='';
+  BEDS.forEach((n,i)=>{ const b=btn(n+(song.beds[i].length?'':'·'),'',()=>{ if(show) stopShow(); setBed(i); },'Flower bed '+n); b.setAttribute('aria-pressed',String(i===bed)); beds.append(b); });
+  const ears=$('ears'); ears.innerHTML='';
+  KINDS.forEach(k=>{ const b=btn(EMO[k],hear[k]===false?'off':'',()=>{ hear[k]=hear[k]===false; renderStrip(); },(hear[k]===false?'Turn on ':'Turn off ')+k); ears.append(b); });
+  const ch=$('chain'); ch.innerHTML='';
+  song.chain.forEach((bi,i)=>ch.append(btn(BEDS[bi],'chain'+(show&&i===chainPos?' now':''),()=>{ if(song.chain.length>1){ song.chain.splice(i,1); chainPos=Math.min(chainPos,song.chain.length-1); save(); renderStrip(); } },'Take bed '+BEDS[bi]+' out of the song')));
+  const sl=$('slots'); sl.innerHTML='';
+  [0,1,2,3].forEach(i=>{ const b=btn(String(i+1),'',()=>{ if(show) stopShow(); loadSlot(i); },'Saved song '+(i+1)); b.setAttribute('aria-pressed',String(i===slot)); sl.append(b); });
+  $('show').textContent=show?'■ Stop':'▶ Play my song';
+}
+function stopShow(){ show=false; document.body.classList.remove('show'); renderStrip(); }
+$('addbed').onclick=()=>{ if(song.chain.length<12){ song.chain.push(bed); save(); renderStrip(); } };
+$('show').onclick=()=>{ if(show){ stopShow(); return; } show=true; chainPos=-1; step=-1; stepT=1; playing=true; hint.style.opacity=0; document.body.classList.add('show'); renderStrip(); };
 
+/* ---------- painted art: a backdrop for each mood and a sprite for each flower ---------- */
+const IMG={}, SCENE={sunny:'day',dreamy:'night',faraway:'dusk'};
+for(const n of ['bell','tulip','puff','shroom','frog','scene_day','scene_dusk','scene_night']){ const im=new Image(); im.onload=()=>IMG[n]=im; im.src='garden-art/'+n+'.webp'; }
+let sceneFrom=null, sceneMix=1, sceneNow=null;
+function drawScene(name,alpha){
+  const im=IMG['scene_'+name]; if(!im) return false;
+  const sc=Math.max(W/im.width,H/im.height), h=im.height*sc, w=im.width*sc;
+  const dy=Math.max(H-h,Math.min(0,H*.62-im.height*.62*sc));
+  ctx.globalAlpha=alpha; ctx.drawImage(im,(W-w)/2,dy,w,h); ctx.globalAlpha=1; return true;
+}
 /* ---------- sound: each flower is an instrument ---------- */
 function freq(p){ const m=MOODS[mood]; return A.scale(m.steps,p,m.base*.5); }
 function sing(f,soft){
@@ -94,12 +152,14 @@ function sing(f,soft){
   if(f.k==='bell') A.tone(fr*2,{dur:2.4,gain:.09*g,harm:2.76,harmGain:.25,pan});
   else if(f.k==='tulip') A.tone(fr*2,{type:'triangle',dur:.7,gain:.13*g,attack:.002,harm:4,harmGain:.15,pan});
   else if(f.k==='puff') A.tone(fr*2,{dur:2.8,gain:.07*g,attack:.12,harm:2,harmGain:.4,pan});
+  else if(f.k==='frog') A.tone(fr*.25,{type:'triangle',dur:.55,gain:.2*g,attack:.01,harm:2,harmGain:.2,pan});
   else { A.tone(fr*.5,{slide:.6,slideT:.25,dur:.45,gain:.24*g,pan,dry:true}); A.noise({filter:'lowpass',freq:400,dur:.12,gain:.06*g}); }
 }
 A.onUnlock.push(()=>{ A.loopNoise({freq:300,gain:.012}); A.pad([65.41,98],{gain:.012,cutoff:400}); });
 
 /* ---------- planting ---------- */
 const hint=document.getElementById('hint');
+loadSlot(Math.min(3,Math.max(0,slot|0)));
 const nearestCol=x=>{ let b=0; for(let i=1;i<STEPS;i++) if(Math.abs(colX[i]-x)<Math.abs(colX[b]-x)) b=i; return b; };
 const pitchFromY=y=>Math.max(0,Math.min(PITCHES-1,Math.round((1-(Math.min(ground-30,Math.max(top,y))-top)/(ground-30-top))*(PITCHES-1))));
 const yFromPitch=p=>ground-30-(p/(PITCHES-1))*(ground-30-top);
@@ -128,16 +188,17 @@ function burst(x,y,k,n){ const K=KIND[k]; for(let i=0;i<n;i++) petals.push({x,y,
 
 /* ---------- controls ---------- */
 document.querySelectorAll('.seed').forEach(b=>b.onclick=()=>{ kind=b.dataset.kind; document.querySelectorAll('.seed').forEach(o=>o.setAttribute('aria-pressed',String(o===b))); sing({c:0,p:6,k:kind},true); });
-document.querySelectorAll('.mood').forEach(b=>b.onclick=()=>{ mood=b.dataset.mood; document.querySelectorAll('.mood').forEach(o=>o.setAttribute('aria-pressed',String(o===b))); });
+document.querySelectorAll('.mood').forEach(b=>b.onclick=()=>{ mood=b.dataset.mood; document.querySelectorAll('.mood').forEach(o=>o.setAttribute('aria-pressed',String(o===b))); save(); });
 const playBtn=document.getElementById('play');
 playBtn.onclick=()=>{ playing=!playing; playBtn.setAttribute('aria-pressed',String(playing)); playBtn.innerHTML=playing?'<span class="e">⏸</span><span class="t">Pause</span>':'<span class="e">▶️</span><span class="t">Play</span>'; };
-document.getElementById('tempo').oninput=e=>bpm=+e.target.value;
-document.getElementById('wind').onclick=()=>{ for(const f of flowers) burst(colX[f.c],yFromPitch(f.p),f.k,6); flowers=[]; save(); A.noise({filter:'bandpass',freq:500,sweep:1800,q:.6,dur:1.6,gain:.14}); };
+document.getElementById('tempo').oninput=e=>{ bpm=+e.target.value; save(); };
+document.getElementById('wind').onclick=()=>{ for(const f of flowers) burst(colX[f.c],yFromPitch(f.p),f.k,6); flowers.length=0; save(); A.noise({filter:'bandpass',freq:500,sweep:1800,q:.6,dur:1.6,gain:.14}); };
 document.getElementById('surprise').onclick=()=>{
-  flowers=[]; const kinds=['bell','tulip','puff'];
+  flowers.length=0; const kinds=['bell','tulip','puff'];
   const melody=[0,2,4,2,5,4,2,0,7,5,4,2,4,5,4,2]; // a gentle wave
   for(let c=0;c<STEPS;c++){ if(c%2===1&&Math.random()<.4) continue; flowers.push({c,p:Math.min(PITCHES-1,melody[c]+3),k:kinds[(c>>2)%3],b:0,grow:0,wob:0}); }
   for(let c=0;c<STEPS;c+=4) flowers.push({c,p:0,k:'shroom',b:0,grow:0,wob:0});
+  for(const [c,p] of [[0,1],[6,3],[8,1],[14,4]]) flowers.push({c,p,k:'frog',b:0,grow:0,wob:0});
   save(); [0,2,4,7].forEach((s,k)=>A.tone(A.note(s+5,261.63),{when:k*.06,dur:.8,gain:.06}));
 };
 
@@ -154,6 +215,13 @@ function drawFlower(f,t){
     ctx.fillStyle='#efe6da'; ctx.beginPath(); ctx.roundRect?ctx.roundRect(hx-6,hy,12,ground-hy+4,5):ctx.rect(hx-6,hy,12,ground-hy+4); ctx.fill();
   }
   if(g<.35) return;
+  const im=IMG[f.k];
+  if(im){
+    const s=(10+12*g)*(1+.3*f.b), w=s*(f.k==='frog'?3.6:3.1), h=w*im.height/im.width;
+    if(f.b>.02){ const K=KIND[f.k], gl=ctx.createRadialGradient(hx,hy-h*.4,0,hx,hy-h*.4,w); gl.addColorStop(0,`hsla(${K.hue},100%,80%,${f.b*.5})`); gl.addColorStop(1,'rgba(0,0,0,0)'); ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(hx,hy-h*.4,w,0,TAU); ctx.fill(); }
+    const by=hy+(f.k==='frog'?h*.35:f.k==='shroom'?h*.25:h*.18);
+    ctx.drawImage(im,hx-w/2,by-h,w,h); return;
+  }
   const s=(10+12*g)*(1+.35*b), col=`hsl(${K.hue},${K.sat}%,${K.light+b*14}%)`;
   if(b>.02){ const gl=ctx.createRadialGradient(hx,hy,0,hx,hy,s*3.5); gl.addColorStop(0,`hsla(${K.hue},100%,75%,${b*.55})`); gl.addColorStop(1,'rgba(0,0,0,0)'); ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(hx,hy,s*3.5,0,TAU); ctx.fill(); }
   ctx.save(); ctx.translate(hx,hy);
@@ -161,6 +229,7 @@ function drawFlower(f,t){
   else if(f.k==='tulip'){ ctx.fillStyle=col; for(const a of [-.45,0,.45]){ ctx.save(); ctx.rotate(a); ctx.beginPath(); ctx.ellipse(0,-s*.6,s*.45,s*.85,0,0,TAU); ctx.fill(); ctx.restore(); } }
   else if(f.k==='puff'){ for(let i=0;i<14;i++){ const a=i/14*TAU+t*.2; ctx.strokeStyle=`hsla(${K.hue},90%,85%,.85)`; ctx.lineWidth=1.5; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(Math.cos(a)*s,Math.sin(a)*s); ctx.stroke(); ctx.fillStyle=col; ctx.beginPath(); ctx.arc(Math.cos(a)*s,Math.sin(a)*s,2.6,0,TAU); ctx.fill(); }
     ctx.fillStyle=`hsl(${K.hue},90%,60%)`; ctx.beginPath(); ctx.arc(0,0,s*.3,0,TAU); ctx.fill(); }
+  else if(f.k==='frog'){ ctx.fillStyle=col; ctx.beginPath(); ctx.ellipse(0,0,s*1.1,s*.8,0,0,TAU); ctx.fill(); ctx.fillStyle='#fff'; for(const dx of [-.45,.45]){ ctx.beginPath(); ctx.arc(dx*s,-s*.6,s*.32,0,TAU); ctx.fill(); } ctx.fillStyle='#16243f'; for(const dx of [-.45,.45]){ ctx.beginPath(); ctx.arc(dx*s,-s*.6,s*.15,0,TAU); ctx.fill(); } }
   else { ctx.fillStyle=col; ctx.beginPath(); ctx.ellipse(0,0,s*1.2,s*.8,0,Math.PI,0); ctx.fill(); ctx.fillStyle='rgba(255,255,255,.85)'; for(const [dx,dy,r] of [[-.5,-.4,.18],[.3,-.55,.14],[.6,-.2,.1]]){ ctx.beginPath(); ctx.arc(dx*s,dy*s,r*s,0,TAU); ctx.fill(); } }
   ctx.restore();
 }
@@ -168,29 +237,34 @@ let last=performance.now(), T=0;
 function loop(now){
   requestAnimationFrame(loop);
   const dt=Math.min(.05,(now-last)/1000); last=now; T+=dt;
-  // sky, moon, stars
+  // painted backdrop for the mood (slow crossfade), or the drawn night sky while it loads
+  const want=SCENE[mood]; if(want!==sceneNow){ sceneFrom=sceneNow; sceneNow=want; sceneMix=0; } sceneMix=Math.min(1,sceneMix+dt/1.6);
+  if(sceneFrom&&sceneMix<1) drawScene(sceneFrom,1);
+  const painted=drawScene(sceneNow,sceneFrom&&IMG['scene_'+sceneFrom]?sceneMix:1);
+  if(!painted){
   const sg=ctx.createLinearGradient(0,0,0,ground); sg.addColorStop(0,'#0d1630'); sg.addColorStop(1,'#26406b'); ctx.fillStyle=sg; ctx.fillRect(0,0,W,ground);
   for(const s of stars){ ctx.fillStyle=`rgba(235,240,255,${.35+.35*Math.sin(T*1.3+s.p)})`; ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,TAU); ctx.fill(); }
   const mx=W*.86, my=H*.13, mr=Math.min(W,H)*.05; const mg=ctx.createRadialGradient(mx,my,0,mx,my,mr*5); mg.addColorStop(0,'rgba(255,245,215,.35)'); mg.addColorStop(1,'rgba(255,245,215,0)'); ctx.fillStyle=mg; ctx.beginPath(); ctx.arc(mx,my,mr*5,0,TAU); ctx.fill();
   ctx.fillStyle='#fff4dc'; ctx.beginPath(); ctx.arc(mx,my,mr,0,TAU); ctx.fill();
   // far hills
-  ctx.fillStyle='#1d3357'; ctx.beginPath(); ctx.moveTo(0,ground); for(let x=0;x<=W;x+=30) ctx.lineTo(x,ground-H*.08-Math.sin(x*.006)*H*.04-Math.sin(x*.017+1)*H*.015); ctx.lineTo(W,ground); ctx.fill();
+  ctx.fillStyle='#1d3357'; ctx.beginPath(); ctx.moveTo(0,ground); for(let x=0;x<=W;x+=30) ctx.lineTo(x,ground-H*.08-Math.sin(x*.006)*H*.04-Math.sin(x*.017+1)*H*.015); ctx.lineTo(W,ground); ctx.fill(); }
   // step clock
-  if(playing){ stepT+=dt*bpm/60*2; if(stepT>=1){ stepT-=1; step=(step+1)%STEPS; for(const f of flowers) if(f.c===step&&f.grow>.6){ f.b=1; sing(f); for(let i=0;i<5;i++) pollen.push({x:colX[f.c],y:yFromPitch(f.p),vx:rand(-.6,.6),vy:rand(-1.2,-.3),a:1,h:KIND[f.k].hue}); } } }
+  if(playing){ stepT+=dt*bpm/60*2; if(stepT>=1){ stepT-=1; step=(step+1)%STEPS; if(show&&step===0){ chainPos=(chainPos+1)%song.chain.length; setBed(song.chain[chainPos]); } for(const f of flowers) if(f.c===step&&f.grow>.6&&hear[f.k]!==false){ f.b=1; sing(f); for(let i=0;i<5;i++) pollen.push({x:colX[f.c],y:yFromPitch(f.p),vx:rand(-.6,.6),vy:rand(-1.2,-.3),a:1,h:KIND[f.k].hue}); } } }
   const tx=step<0?colX[0]:colX[step]+(colX[1]-colX[0])*Math.min(1,stepT); beamX+=(tx-beamX)*Math.min(1,dt*12);
   // moonbeam playhead
   if(playing||step>=0){ const bw=(colX[1]-colX[0])*.9, bg=ctx.createLinearGradient(beamX-bw,0,beamX+bw,0); bg.addColorStop(0,'rgba(255,240,200,0)'); bg.addColorStop(.5,'rgba(255,240,200,.13)'); bg.addColorStop(1,'rgba(255,240,200,0)'); ctx.fillStyle=bg; ctx.fillRect(beamX-bw,0,bw*2,ground); }
   // ground
-  const gg=ctx.createLinearGradient(0,ground,0,H); gg.addColorStop(0,'#21452f'); gg.addColorStop(1,'#10241a'); ctx.fillStyle=gg; ctx.fillRect(0,ground,W,H-ground);
+  if(painted){ const gg=ctx.createLinearGradient(0,ground-8,0,H); gg.addColorStop(0,'rgba(10,30,20,0)'); gg.addColorStop(.15,'rgba(10,30,20,.35)'); gg.addColorStop(1,'rgba(10,30,20,.55)'); ctx.fillStyle=gg; ctx.fillRect(0,ground-8,W,H-ground+8); } else {
+  const gg=ctx.createLinearGradient(0,ground,0,H); gg.addColorStop(0,'#21452f'); gg.addColorStop(1,'#10241a'); ctx.fillStyle=gg; ctx.fillRect(0,ground,W,H-ground); }
   ctx.fillStyle='#2a5a3c'; for(let x=0;x<W;x+=7){ const hh=6+Math.sin(x*.7)*4+Math.sin(T*1.5+x*.05)*2; ctx.fillRect(x,ground-hh+2,2,hh); }
   for(let i=0;i<STEPS;i++){ ctx.fillStyle=i===step?'rgba(255,230,160,.9)':i%4===0?'rgba(200,220,255,.35)':'rgba(200,220,255,.16)'; ctx.beginPath(); ctx.arc(colX[i],ground+14,i%4===0?4:3,0,TAU); ctx.fill(); }
   // flowers
-  for(const f of flowers){ f.grow=Math.min(1,f.grow+dt*1.8); f.b*=Math.pow(.08,dt); f.wob*=Math.pow(.05,dt); drawFlower(f,T); if(f.drag){ ctx.fillStyle='rgba(255,140,140,.5)'; ctx.font='600 14px ui-rounded,sans-serif'; ctx.textAlign='center'; ctx.fillText('let go to pick',colX[f.c],ground+36); } }
+  for(const f of flowers){ f.grow=Math.min(1,f.grow+dt*1.8); f.b*=Math.pow(.08,dt); f.wob*=Math.pow(.05,dt); ctx.globalAlpha=hear[f.k]===false?.3:1; drawFlower(f,T); ctx.globalAlpha=1; if(f.drag){ ctx.fillStyle='rgba(255,140,140,.5)'; ctx.font='600 14px ui-rounded,sans-serif'; ctx.textAlign='center'; ctx.fillText('let go to pick',colX[f.c],ground+36); } }
   // pollen, petals, fireflies
   ctx.globalCompositeOperation='lighter';
   for(const p of pollen){ p.x+=p.vx; p.y+=p.vy; p.a-=dt*.7; ctx.fillStyle=`hsla(${p.h},100%,80%,${Math.max(0,p.a)})`; ctx.beginPath(); ctx.arc(p.x,p.y,2,0,TAU); ctx.fill(); }
   pollen=pollen.filter(p=>p.a>0);
-  for(const f of flies){ f.x+=Math.sin(T*.4+f.p*3)*.4; f.y+=Math.cos(T*.3+f.p*2)*.3; if(f.x<0)f.x=W; if(f.x>W)f.x=0; const on=.3+.7*Math.max(0,Math.sin(T*1.6+f.p));
+  if(!painted||mood!=='sunny') for(const f of flies){ f.x+=Math.sin(T*.4+f.p*3)*.4; f.y+=Math.cos(T*.3+f.p*2)*.3; if(f.x<0)f.x=W; if(f.x>W)f.x=0; const on=.3+.7*Math.max(0,Math.sin(T*1.6+f.p));
     const g=ctx.createRadialGradient(f.x,f.y,0,f.x,f.y,12); g.addColorStop(0,`rgba(255,220,120,${on*.7})`); g.addColorStop(1,'rgba(255,220,120,0)'); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(f.x,f.y,12,0,TAU); ctx.fill(); }
   ctx.globalCompositeOperation='source-over';
   for(const p of petals){ p.x+=p.vx+1.2; p.y+=p.vy; p.vy+=.04; p.rot+=p.vr; p.a-=dt*.4; ctx.save(); ctx.globalAlpha=Math.max(0,p.a); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.fillStyle=`hsl(${p.h},75%,72%)`; ctx.beginPath(); ctx.ellipse(0,0,p.r,p.r*.5,0,0,TAU); ctx.fill(); ctx.restore(); }
