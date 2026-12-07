@@ -38,6 +38,12 @@
   input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--pick);cursor:pointer}
   input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--pick);cursor:pointer}
   .mode:focus-visible,.scenebtn:focus-visible,#back:focus-visible,input:focus-visible{outline:3px solid #f2b84b;outline-offset:2px}
+  #growbar{position:fixed;top:64px;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:8px;padding:8px 14px;font-size:18px}
+  #growbar.on{display:flex}
+  #caught{appearance:none;border:0;border-radius:16px;background:rgba(255,255,255,.7);color:var(--ink);font:700 13px var(--font);height:32px;padding:0 12px;cursor:pointer;margin-left:4px}
+  #caught:focus-visible{outline:3px solid #f2b84b;outline-offset:2px} body.growing #prompt{display:none}
+  #growbar .track{width:160px;height:12px;border-radius:6px;background:rgba(51,64,90,.12);overflow:hidden}
+  #growfill{height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#9fd3f5,#c9a6f2,#f5a6c9);transition:width .5s}
   #hint{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);padding:9px 16px;font-size:14px;font-weight:600;color:var(--soft);transition:opacity .6s;text-align:center;max-width:90vw;pointer-events:none}
   @media (max-width:640px){ .mode .t,.scenebtn .t{display:none} label.pace input{width:80px} }
 </style>
@@ -48,12 +54,14 @@
 <div id="count" class="chip" aria-live="polite"><span aria-hidden="true">🫧</span><span id="num">0</span></div>
 <div id="prompt" class="chip" aria-live="polite"><span>Find the</span><span class="dot" id="pdot"></span><span id="pname">pink</span><span>bubbles</span></div>
 <div id="cheer" aria-live="polite"></div>
+<div id="growbar" class="chip" aria-hidden="true"><span>🫧</span><div class="track"><div id="growfill"></div></div><span>🐳</span><button id="caught" title="What happens when a bigger bubble catches you"></button></div>
 <div id="hint" class="chip">Touch the bubbles to pop them. Try the wand and the giant bubble too.</div>
 <div id="dock" class="chip" role="toolbar" aria-label="Ways to play">
   <button class="mode" data-mode="pop" aria-pressed="true"><span class="e">👆</span><span class="t">Pop</span></button>
   <button class="mode" data-mode="wand" aria-pressed="false"><span class="e">🪄</span><span class="t">Wand</span></button>
   <button class="mode" data-mode="giant" aria-pressed="false"><span class="e">🔮</span><span class="t">Giant</span></button>
   <button class="mode" data-mode="colours" aria-pressed="false"><span class="e">🎨</span><span class="t">Colours</span></button>
+  <button class="mode" data-mode="grow" aria-pressed="false"><span class="e">🐡</span><span class="t">Grow</span></button>
   <span class="sep"></span>
   <button class="scenebtn" id="sceneBtn" title="Change the picture behind the bubbles"><span class="e">🖼️</span><span class="t">Scene</span></button>
   <span class="sep"></span>
@@ -77,7 +85,7 @@ for(let i=0;i<6;i++) clouds.push({x:rand(0,1),y:rand(.05,.6),s:rand(.6,1.4),v:ra
 
 function makeBubble(o){
   o=o||{};
-  const r=o.r||rand(24,64), c=COLOURS[(Math.random()*COLOURS.length)|0];
+  const r=o.r||(mode==='grow'&&me?growSize():rand(24,64)), c=COLOURS[(Math.random()*COLOURS.length)|0];
   return { x:o.x!=null?o.x:rand(r,W-r), y:o.y!=null?o.y:H+r+rand(0,H*.4), r, vx:o.vx||rand(-.15,.15), vy:o.vy!=null?o.vy:-rand(.25,.6)*(50/r+.4),
     h:o.h!=null?o.h:c.h, cn:o.cn||c.n, rainbow:o.rainbow!=null?o.rainbow:Math.random()<.06, ph:rand(0,TAU), wob:0, spin:rand(0,TAU) };
 }
@@ -128,14 +136,17 @@ function nextTarget(cheer){
 /* ---------- input: touch, mouse, controller and camera all arrive here ---------- */
 const hint=document.getElementById('hint');
 Kit.onPointer(canvas,{
+  hover(p){ if(mode==='grow') steerTo(p); },
   down(p){
     hint.style.opacity=0;
+    if(mode==='grow'){ steerTo(p); return; }
     if(mode==='giant'){ const b=hitBubble(p.x,p.y,4); if(b&&b.r>60){ pop(b); return; }
       p.giant=makeBubble({x:p.x,y:p.y,r:12,vx:0,vy:0,rainbow:false,h:rand(0,360)}); p.giant.held=true; bubbles.push(p.giant); return; }
     if(mode==='wand'){ p.acc=0; wandBlow(p); return; }
     const b=hitBubble(p.x,p.y, p.kind==='camera'?28:12); if(b) pop(b);
   },
   move(p){
+    if(mode==='grow'){ steerTo(p); return; }
     if(mode==='wand'){ p.acc=(p.acc||0)+Math.hypot(p.vx,p.vy); if(p.acc>26){ p.acc=0; wandBlow(p); } return; }
     if(mode==='giant'){ if(p.giant){ p.giant.x=p.x; p.giant.y=p.y; } return; }
     const b=hitBubble(p.x,p.y, p.kind==='camera'?28:6); if(b) pop(b); // swiping pops too
@@ -147,14 +158,82 @@ function wandBlow(p){
   for(let i=0;i<n;i++) bubbles.push(makeBubble({x:p.x+rand(-8,8),y:p.y+rand(-8,8),r:rand(10,30),vx:p.vx*.15+rand(-.6,.6),vy:p.vy*.15-rand(.3,.9),rainbow:Math.random()<.04}));
   blowSound();
 }
-const TIPS={pop:'Touch the bubbles to pop them. Swipe to pop lots at once.',wand:'Drag your finger to blow a stream of bubbles.',giant:'Press and hold to blow a giant bubble. Let go, then pop it.',colours:'Pop the colour you see at the top.'};
+const TIPS={pop:'Touch the bubbles to pop them. Swipe to pop lots at once.',wand:'Drag your finger to blow a stream of bubbles.',giant:'Press and hold to blow a giant bubble. Let go, then pop it.',colours:'Pop the colour you see at the top.',grow:'You are the bubble with eyes. Gobble up smaller bubbles to grow, and float away from bigger ones!'};
 document.querySelectorAll('.mode').forEach(btn=>btn.addEventListener('click',()=>{
   mode=btn.dataset.mode; document.querySelectorAll('.mode').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
   document.body.classList.toggle('colours',mode==='colours');
   hint.textContent=TIPS[mode]; hint.style.opacity=1; clearTimeout(hint._t); hint._t=setTimeout(()=>hint.style.opacity=0,4000);
   if(mode==='colours') nextTarget(false);
+  if(mode==='grow') startGrow(); else { me=null; growEl.classList.remove('on'); }
 }));
 document.getElementById('pace').addEventListener('input',e=>density=+e.target.value);
+
+/* ---------- Grow: you are a little bubble; eat smaller ones to grow, float away from bigger ones ---------- */
+let me=null, best=0, growWins=0;
+// when a bigger bubble catches you: soft pop and float back in small, shrink a bit, or just get nudged away
+const CAUGHT=[{k:'pop',t:'Caught: pop & float back'},{k:'shrink',t:'Caught: shrink a bit'},{k:'nudge',t:'Caught: gentle nudge'}];
+let caught=Math.min(2,Math.max(0,+(localStorage.getItem('bubbleCaught')||0)));
+const caughtBtn=document.getElementById('caught'); caughtBtn.textContent=CAUGHT[caught].t;
+caughtBtn.addEventListener('click',e=>{ e.stopPropagation(); caught=(caught+1)%3; caughtBtn.textContent=CAUGHT[caught].t; localStorage.setItem('bubbleCaught',caught); A.tone(A.note(5,261.63),{dur:.3,gain:.06}); });
+const growEl=document.getElementById('growbar');
+const ME_START=()=>Math.max(22,Math.min(W,H)*.042), ME_MAX=()=>Math.min(W,H)*.22;
+function steerTo(p){ if(me){ me.tx=p.x; me.ty=p.y; } }
+function growSize(){ // the others: mostly smaller than you, some bigger, so there is always something to eat
+  const r=me?me.r:ME_START(); return Math.random()<.62 ? Math.max(7,r*rand(.35,.85)) : Math.min(ME_MAX()*1.15,r*rand(1.25,2.1)); }
+function startGrow(){
+  me={x:W/2,y:H/2,tx:W/2,ty:H/2,r:ME_START(),shown:0,away:0,gulp:0,ph:0,look:0};
+  bubbles=[]; for(let i=0;i<targetCount();i++) bubbles.push(makeBubble({y:rand(0,H),r:growSize()}));
+  growEl.classList.add('on'); updateGrowBar();
+}
+function updateGrowBar(){ if(!me) return; const k=Math.max(0,Math.min(1,(me.r-ME_START())/(ME_MAX()-ME_START())));
+  document.getElementById('growfill').style.width=(k*100).toFixed(1)+'%'; }
+function eatSound(o){ const i=Math.max(0,Math.min(11,Math.round(11-(o.r/ME_MAX())*11))); A.tone(A.note(i,261.63),{slide:1.25,slideT:.08,dur:.35,gain:.1}); }
+function stepGrow(dt,f){
+  if(!me) return;
+  if(me.away>0){ me.away-=dt; if(me.away<=0){ me.r=ME_START(); me.x=me.tx; me.y=me.ty; me.shown=0; updateGrowBar(); } return; }
+  me.shown=Math.min(1,me.shown+dt*.8);   // float in softly
+  const sp=Math.max(.06,.18-me.r/900); me.x+=(me.tx-me.x)*sp*f; me.y+=(me.ty-me.y)*sp*f;
+  me.ph+=dt; me.safe=Math.max(0,(me.safe||0)-dt); me.gulp=Math.max(0,me.gulp-dt*2.5);
+  for(let i=bubbles.length-1;i>=0;i--){ const o=bubbles[i]; if(o.held) continue;
+    const d=Math.hypot(o.x-me.x,o.y-me.y);
+    if(o.r<me.r*.92 && d<me.r+o.r*.15){   // gobble a smaller bubble
+      bubbles.splice(i,1); me.r=Math.sqrt(me.r*me.r+o.r*o.r*.45); me.gulp=1; eatSound(o); popped++; document.getElementById('num').textContent=popped;
+      for(let k=0;k<6;k++){ const a=rand(0,TAU); drops.push({x:o.x,y:o.y,vx:Math.cos(a)*1.2,vy:Math.sin(a)*1.2,r:rand(1.5,3),h:o.h,a:.8}); }
+      updateGrowBar();
+      if(me.r>=ME_MAX()){ growWins++; celebrate(growWins>1?`Biggest bubble again! (${growWins})`:'You are the biggest bubble!');
+        me.r=ME_START(); updateGrowBar(); for(const b of bubbles) b.r=growSize(); }
+    } else if(o.r>me.r*1.1 && me.shown>=1 && (me.safe||0)<=0 && d<o.r-me.r*.35){   // a bigger bubble catches you
+      const how=CAUGHT[caught].k;
+      if(how==='pop'){ rings.push({x:me.x,y:me.y,r:me.r,a:.7,h:200,rainbow:false});
+        A.tone(A.note(2,196),{slide:.75,slideT:.25,dur:.6,gain:.07});
+        o.r=Math.min(ME_MAX()*1.2,Math.sqrt(o.r*o.r+me.r*me.r*.3)); o.wob=1; me.away=1.2; return; }
+      if(how==='shrink'){ me.r=Math.max(ME_START(),me.r*.75); me.safe=1.2; me.gulp=.6; updateGrowBar();
+        A.tone(A.note(4,196),{slide:.8,slideT:.2,dur:.45,gain:.06}); }
+      // shrink and nudge both push the two bubbles gently apart
+      const nx=(me.x-o.x)/(d||1), ny=(me.y-o.y)/(d||1), push=o.r+me.r*.9-d;
+      me.x+=nx*push; me.y+=ny*push; me.tx=me.x+nx*40; me.ty=me.y+ny*40; o.vx-=nx*1.5; o.vy-=ny*1.5; o.wob=1;
+      if(how==='nudge'){ me.safe=.6; A.tone(A.note(7,261.63),{dur:.2,gain:.04}); }
+    }
+  }
+  // keep a mix of sizes coming in from below
+  const small=bubbles.filter(b=>b.r<me.r*.92).length; if(small<3) bubbles.push(makeBubble({r:Math.max(7,me.r*rand(.4,.8))}));
+}
+function drawMe(t){
+  if(!me||me.away>0) return; const r=me.r*(1+me.gulp*.08), a=me.shown;
+  ctx.save(); ctx.globalAlpha=a;
+  // a soft glow so you can always find yourself
+  const gl=ctx.createRadialGradient(me.x,me.y,r*.8,me.x,me.y,r*1.6); gl.addColorStop(0,'rgba(255,250,220,.45)'); gl.addColorStop(1,'rgba(255,250,220,0)');
+  ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(me.x,me.y,r*1.6,0,TAU); ctx.fill();
+  drawBubble({x:me.x,y:me.y,r,h:(t*40)%360,rainbow:true,ph:0,wob:.2+me.gulp*.5,spin:t*.3},t);
+  // a friendly face, looking where it is going
+  const lx=Math.max(-1,Math.min(1,(me.tx-me.x)/80))*r*.08, ly=Math.max(-1,Math.min(1,(me.ty-me.y)/80))*r*.08;
+  for(const sx of [-1,1]){ const ex=me.x+sx*r*.28+lx, ey=me.y-r*.08+ly;
+    ctx.fillStyle='rgba(40,40,70,.85)'; ctx.beginPath(); ctx.ellipse(ex,ey,r*.1,r*.13,0,0,TAU); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(ex-r*.03,ey-r*.05,r*.035,0,TAU); ctx.fill(); }
+  ctx.strokeStyle='rgba(40,40,70,.7)'; ctx.lineWidth=Math.max(1.5,r*.05); ctx.lineCap='round';
+  ctx.beginPath(); if(me.gulp>.3) ctx.ellipse(me.x+lx,me.y+r*.22+ly,r*.1,r*.1*me.gulp,0,0,TAU); else ctx.arc(me.x+lx,me.y+r*.14+ly,r*.14,.2*Math.PI,.8*Math.PI); ctx.stroke();
+  ctx.restore();
+}
 
 /* ---------- painted scenes (3D film style): meadow, underwater, sunset clouds, moonlit night ---------- */
 const SCENES=[1,2,3,4].map(k=>{ const i=new Image(); i.src=`bubble-art/scene${k}.webp`; return i; });
@@ -220,7 +299,10 @@ function frame(now){
   if(bubbles.length>140) bubbles.splice(0,bubbles.length-140);
   const tc=targetCount(); let free=bubbles.filter(b=>!b.held).length; while(free++<tc) bubbles.push(makeBubble());
   if(mode==='colours' && !bubbles.some(b=>b.cn===target.n&&!b.rainbow)) bubbles.push(makeBubble({h:target.h,cn:target.n,rainbow:false}));
-  for(const b of bubbles) drawBubble(b,T);
+  stepGrow(dt,f);
+  for(const b of bubbles){ drawBubble(b,T);
+    if(me&&b.r>me.r*1.1){ ctx.strokeStyle=`rgba(90,70,140,${.25+.1*Math.sin(T*2+b.ph)})`; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(b.x,b.y,b.r+3,0,TAU); ctx.stroke(); } }
+  drawMe(T);
   for(const r of rings){ r.r+=dt*140; r.a-=dt*2.4; ctx.strokeStyle=r.rainbow?`hsla(${(T*200)%360},90%,75%,${Math.max(0,r.a)})`:`hsla(${r.h},80%,80%,${Math.max(0,r.a)})`; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(r.x,r.y,r.r,0,TAU); ctx.stroke(); }
   rings=rings.filter(r=>r.a>0);
   for(const d of drops){ d.x+=d.vx*f; d.y+=d.vy*f; d.vy+=.12*f; d.a-=dt*1.6; ctx.fillStyle=`hsla(${d.h},85%,80%,${Math.max(0,d.a)})`; ctx.beginPath(); ctx.arc(d.x,d.y,d.r,0,TAU); ctx.fill(); }
