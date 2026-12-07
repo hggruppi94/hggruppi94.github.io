@@ -57,6 +57,10 @@
   #toast.on{opacity:1;transform:translate(-50%,0)}
   @media (max-width:560px){ .b span.l{display:none} .b{padding:.6rem .75rem} }
   @media (prefers-reduced-motion: reduce){ #ui,#top,#start,#toast{transition:none} }
+  #startVR{position:fixed;left:50%;bottom:12%;transform:translateX(-50%);z-index:30;appearance:none;border:1px solid rgba(238,241,255,.35);
+    background:rgba(20,18,58,.7);color:var(--moon);font:700 1.05rem var(--font);padding:.8rem 1.5rem;border-radius:999px;cursor:pointer}
+  body.began #startVR, body.preview #startVR, body.preview #bVR{display:none}
+  #startVR[hidden], #bVR[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -70,6 +74,8 @@
     <span class="keys">Keys: F for full screen, B for the breathing guide, C to play with the camera</span>
   </div>
 </button>
+
+<button id="startVR" hidden>🥽 Enter VR</button>
 
 <div id="top">
   <a href="index.html" target="_top">‹ All rooms</a>
@@ -86,6 +92,7 @@
   <button class="b" id="bTimer" title="Session timer, fades the room out gently (T)"><span class="i">◔</span><span>Timer off</span><span id="timerLeft"></span></button>
   <button class="b" id="bSound" title="Sound (M)" aria-pressed="true"><span class="i">♪</span><span>Sound on</span></button>
   <button class="b" id="bFull" title="Full screen (F)"><span class="i">⛶</span><span class="l">Full screen</span></button>
+  <button class="b" id="bVR" title="Step inside the room with a VR headset" hidden><span class="i">🥽</span><span class="l">Enter VR</span></button>
   <button class="b" id="bNext" title="Next room (→)"><span class="l">Next</span><span class="i">›</span></button>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -93,5 +100,7 @@
 <script src="engine.js"></script>
 <script src="scenes.js"></script>
 <script>Room.start();</script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/" } }</script>
+<script type="module" src="vr.js"></script>
 </body>
 </html>

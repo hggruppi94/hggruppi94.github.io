@@ -83,7 +83,7 @@
         const v = ac.createOscillator(); v.frequency.value = 0.07 + i * 0.03; const vg = ac.createGain(); vg.gain.value = 4; v.connect(vg); vg.connect(osc.detune); v.start();
         const og = ac.createGain(); og.gain.value = 1 / freqs.length; osc.connect(og); og.connect(lp); osc.start(); return osc;
       });
-      return { gain: g, oscs, filter: lp };
+      const pad = { gain: g, oscs, filter: lp }; (this.pads = this.pads || []).push(pad); return pad;
     }
   };
 
@@ -104,10 +104,16 @@
       let im = BACK[id];
       if (im === undefined) { im = BACK[id] = new Image(); im.src = 'art/' + id + '.webp'; }
       if (!im.complete || !im.naturalWidth) return false;
-      const { W, H, t } = S, sc = Math.max(W / im.naturalWidth, H / im.naturalHeight) * 1.06;
+      const { W, H, t } = S;
+      if (W / H > 2.2) { // VR panorama: four mirrored tiles so the picture keeps its shape and wraps round with no seam
+        const tw = W / 4, th = Math.max(H, tw) * 1.04, y = (H - th) * (anchorY == null ? 0.5 : anchorY) + Math.sin(t * 0.017 + 1) * (th - H) * 0.15;
+        for (let i = 0; i < 4; i++) { ctx.save(); if (i % 2) { ctx.translate((i + 1) * tw, 0); ctx.scale(-1, 1); } else ctx.translate(i * tw, 0); ctx.drawImage(im, 0, y, tw + 0.5, th); ctx.restore(); }
+      } else {
+      const sc = Math.max(W / im.naturalWidth, H / im.naturalHeight) * 1.06;
       const w = im.naturalWidth * sc, h = im.naturalHeight * sc;
       const x = (W - w) / 2 + Math.sin(t * 0.021) * (w - W) * 0.4, y = (H - h) * (anchorY == null ? 0.5 : anchorY) + Math.sin(t * 0.017 + 1) * (h - H) * 0.15;
       ctx.drawImage(im, x, y, w, h);
+      }
       if (wash) { ctx.globalAlpha = washAlpha == null ? 0.45 : washAlpha; ctx.fillStyle = wash; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
       return true;
     },
@@ -119,14 +125,17 @@
     },
     pan(x) { return (x / S.W) * 1.6 - 0.8; }
   };
-  let scene = null, sceneId = null;
+  let scene = null, sceneId = null, xrSize = null, xrOn = false;
   const BACK = {};
 
   function resize() {
+    if (xrSize) { S.DPR = 1; S.W = xrSize.w; S.H = xrSize.h; canvas.width = S.W; canvas.height = S.H; }
+    else {
     S.DPR = PREVIEW ? 0.75 : Math.min(window.devicePixelRatio || 1, 2);
     S.W = window.innerWidth; S.H = window.innerHeight;
     canvas.width = Math.round(S.W * S.DPR); canvas.height = Math.round(S.H * S.DPR);
     canvas.style.width = S.W + 'px'; canvas.style.height = S.H + 'px';
+    }
     ctx.setTransform(S.DPR, 0, 0, S.DPR, 0, 0);
     if (scene) scene.setup(S);
   }
@@ -332,6 +341,9 @@
   let last = performance.now(), acc = 0;
   function frame(now) {
     requestAnimationFrame(frame);
+    if (!xrOn) step(now);
+  }
+  function step(now) {
     let dt = (now - last) / 1000;
     if (PREVIEW) { acc += dt; if (acc < 1 / 24) return; dt = acc; acc = 0; }
     last = now; dt = Math.min(dt, 0.05);
@@ -415,8 +427,26 @@
     window.addEventListener('gamepadconnected', () => toast('Controller connected. Move with the stick, press A to touch.'));
   }
 
+  /* ---------------- VR: the VR page drives the room into a wide panorama canvas ---------------- */
+  const xr = {
+    canvas, S,
+    get id() { return sceneId; }, get name() { return scene.name; },
+    enter(w, h) { xrOn = true; xrSize = { w, h }; begin(); resize(); },
+    exit() { xrOn = false; xrSize = null; resize(); },
+    step, down: ptrDown, move: ptrMove, up: ptrUp,
+    go(stepBy) { // change room in place (a page load would end the VR session); old room sounds fade out
+      const i = (ORDER.indexOf(sceneId) + stepBy + ORDER.length) % ORDER.length;
+      S.pointers.forEach((p, id) => ptrUp(id));
+      if (A.ac && A.bed) { const old = A.bed; old.gain.setTargetAtTime(0, A.ac.currentTime, 0.8); setTimeout(() => old.disconnect(), 5000); A.bed = A.ac.createGain(); A.bed.connect(A.master); }
+      if (A.pads) { for (const p of A.pads) { p.gain.gain.setTargetAtTime(0, A.ac.currentTime, 0.8); setTimeout(() => p.oscs.forEach(o => o.stop()), 5000); } A.pads = []; }
+      sceneId = ORDER[i]; scene = scenes[sceneId]; document.title = scene.name + ' · Sensory Rooms';
+      scene.setup(S); if (A.ac && scene.sound) scene.sound(S);
+      const q = new URLSearchParams(location.search); q.set('r', sceneId); history.replaceState(null, '', '?' + q);
+      return scene.name;
+    }
+  };
   window.Room = {
-    ORDER, PREVIEW,
+    ORDER, PREVIEW, xr,
     define(id, def) { scenes[id] = def; },
     start() {
       sceneId = scenes[params.get('r')] ? params.get('r') : ORDER[0];
@@ -430,7 +460,7 @@
         $('startBlurb').textContent = scene.blurb;
         bindUI(); syncUI();
       }
-      window.addEventListener('resize', resize); resize();
+      window.addEventListener('resize', () => { if (!xrOn) resize(); }); resize();
       requestAnimationFrame(t => { last = t; frame(t); });
     }
   };

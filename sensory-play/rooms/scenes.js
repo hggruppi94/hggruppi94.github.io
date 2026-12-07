@@ -343,7 +343,7 @@
       const { ctx, W, H, t, dt } = S, hz = H * 0.36;
       const w = S.breathOn ? S.breath :0.5 - 0.5 * Math.cos(t * TAU / 11);
       this.w = w; this.shore = H * (0.55 + 0.27 * w);
-      const painted = S.backdrop('tide', '#0c1240', .3);
+      const painted = W / H < 2.2 && S.backdrop('tide', '#0c1240', .3); // in the VR panorama the painted moon would repeat, so the drawn sky is used there
       let g = ctx.createLinearGradient(0, 0, 0, hz);
       g.addColorStop(0, '#0c1240'); g.addColorStop(1, '#2e2c66'); if (!painted) { ctx.fillStyle = g; ctx.fillRect(0, 0, W, hz + 1); }
       if (!painted) for (const s of this.stars) { ctx.fillStyle = 'rgba(235,240,255,' + (0.3 + 0.3 * Math.sin(t + s.tw)) + ')'; ctx.fillRect(s.x, s.y, 1.4, 1.4); }
