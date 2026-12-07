@@ -29,7 +29,7 @@
       const { ctx, W, H, t, dt } = S;
       let g = ctx.createLinearGradient(0, 0, 0, H);
       g.addColorStop(0, '#0d4560'); g.addColorStop(0.45, '#082c48'); g.addColorStop(1, '#0a1232');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      if (!S.backdrop('lagoon', g, .5)) { ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
       ctx.globalCompositeOperation = 'lighter';
       // light shafts from the surface
       for (let k = 0; k < 5; k++) {
@@ -105,7 +105,7 @@
     draw(S) {
       const { ctx, W, H, t, dt, DPR } = S;
       let g = ctx.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, '#060a2a'); g.addColorStop(1, '#1f1849'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      g.addColorStop(0, '#060a2a'); g.addColorStop(1, '#1f1849'); if (!(this.painted = S.backdrop('aurora', g, .4, 0.85))) { ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
       ctx.globalCompositeOperation = 'lighter';
       for (const s of this.stars) { ctx.fillStyle = 'rgba(235,240,255,' + (0.35 + 0.45 * Math.sin(t * s.sp + s.tw)) + ')'; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, TAU); ctx.fill(); }
       // aurora ribbons: one gradient per ribbon, translated into thin vertical strips
@@ -144,8 +144,8 @@
       }
       this.shoot = this.shoot.filter(s => s.life > 0);
       ctx.globalCompositeOperation = 'source-over';
-      ctx.fillStyle = '#0b0a24'; ctx.beginPath(); ctx.moveTo(0, H);
-      this.hills.forEach((y, i) => ctx.lineTo(i * 40, y)); ctx.lineTo(W, H); ctx.fill();
+      if (!this.painted) { ctx.fillStyle = '#0b0a24'; ctx.beginPath(); ctx.moveTo(0, H);
+      this.hills.forEach((y, i) => ctx.lineTo(i * 40, y)); ctx.lineTo(W, H); ctx.fill(); }
     },
     star(S, p, soft) {
       this.pts.push({ x: p.x, y: p.y, t: S.t }); if (this.pts.length > 16) this.pts.shift();
@@ -180,7 +180,7 @@
     draw(S) {
       const { ctx, W, H, t, dt } = S;
       let g = ctx.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, '#0b2822'); g.addColorStop(1, '#06141a'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      g.addColorStop(0, '#0b2822'); g.addColorStop(1, '#06141a'); if (!S.backdrop('canopy', g, .5)) { ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
       ctx.strokeStyle = 'rgba(170,215,235,.22)'; ctx.lineWidth = 1; ctx.beginPath();
       const sp = 0.6 + 0.4 * S.level;
       for (const d of this.drops) {
@@ -246,7 +246,7 @@
     draw(S) {
       const { ctx, W, H, t, dt } = S, tw = this.tw, top = this.top, bot = this.bot;
       let g = ctx.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, '#0b0c2a'); g.addColorStop(1, '#17143c'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      g.addColorStop(0, '#0b0c2a'); g.addColorStop(1, '#17143c'); if (!S.backdrop('tubes', g, .5)) { ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
       const held = new Set(); S.pointers.forEach(p => { const tb = this.tubeAt(p.x); if (tb && p.y > top - 20 && p.y < bot + 30) held.add(tb); });
       for (const tb of this.tubes) {
         if (tb.tgt != null) { const d = tb.tgt - tb.hue; tb.hue += d * Math.min(1, dt * 3); if (Math.abs(d) < 0.5) { tb.hue = tb.tgt % 360; tb.tgt = null; } }
@@ -300,7 +300,7 @@
     draw(S) {
       const { ctx, W, H, t, dt } = S;
       let g = ctx.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, '#120f33'); g.addColorStop(1, '#0a0a22'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      g.addColorStop(0, '#120f33'); g.addColorStop(1, '#0a0a22'); if (!S.backdrop('strands', g, .5)) { ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
       let touched = 0; const R = Math.min(W, H) * 0.09;
       const ptrs = []; S.pointers.forEach(p => ptrs.push(p));
       ctx.globalCompositeOperation = 'lighter'; ctx.lineWidth = 1;
@@ -343,14 +343,15 @@
       const { ctx, W, H, t, dt } = S, hz = H * 0.36;
       const w = S.breathOn ? S.breath :0.5 - 0.5 * Math.cos(t * TAU / 11);
       this.w = w; this.shore = H * (0.55 + 0.27 * w);
+      const painted = S.backdrop('tide', '#0c1240', .3);
       let g = ctx.createLinearGradient(0, 0, 0, hz);
-      g.addColorStop(0, '#0c1240'); g.addColorStop(1, '#2e2c66'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, hz + 1);
-      for (const s of this.stars) { ctx.fillStyle = 'rgba(235,240,255,' + (0.3 + 0.3 * Math.sin(t + s.tw)) + ')'; ctx.fillRect(s.x, s.y, 1.4, 1.4); }
+      g.addColorStop(0, '#0c1240'); g.addColorStop(1, '#2e2c66'); if (!painted) { ctx.fillStyle = g; ctx.fillRect(0, 0, W, hz + 1); }
+      if (!painted) for (const s of this.stars) { ctx.fillStyle = 'rgba(235,240,255,' + (0.3 + 0.3 * Math.sin(t + s.tw)) + ')'; ctx.fillRect(s.x, s.y, 1.4, 1.4); }
       const mx = W * 0.72, my = H * 0.13, mr = Math.min(W, H) * 0.055;
-      ctx.globalCompositeOperation = 'lighter'; S.glow(mx, my, mr * 4, 'rgba(230,232,255,.35)'); ctx.globalCompositeOperation = 'source-over';
-      ctx.fillStyle = '#f2f1ff'; ctx.beginPath(); ctx.arc(mx, my, mr, 0, TAU); ctx.fill();
+      if (!painted) { ctx.globalCompositeOperation = 'lighter'; S.glow(mx, my, mr * 4, 'rgba(230,232,255,.35)'); ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = '#f2f1ff'; ctx.beginPath(); ctx.arc(mx, my, mr, 0, TAU); ctx.fill(); }
       // sand
-      g = ctx.createLinearGradient(0, hz, 0, H); g.addColorStop(0, '#3b3253'); g.addColorStop(1, '#241d36'); ctx.fillStyle = g; ctx.fillRect(0, hz, W, H - hz);
+      g = ctx.createLinearGradient(0, hz, 0, H); g.addColorStop(0, '#3b3253'); g.addColorStop(1, '#241d36'); if (!painted) { ctx.fillStyle = g; ctx.fillRect(0, hz, W, H - hz); }
       // wet sand band left behind by the last wave
       const wb = H * 0.12 * (1 - w) + 10, wg = ctx.createLinearGradient(0, this.shore, 0, this.shore + wb);
       wg.addColorStop(0, 'rgba(18,18,48,.45)'); wg.addColorStop(1, 'rgba(18,18,48,0)');
