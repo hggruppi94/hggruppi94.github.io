@@ -103,6 +103,8 @@
     ctx.fillStyle = col;
     for (const [dx, dy, r] of [[0, 0, 1], [.9, .2, .75], [-.85, .25, .7], [.35, -.35, .75], [-.3, -.25, .6]]) { ctx.beginPath(); ctx.ellipse(x + dx * s, y + dy * s, s * r * 1.2, s * r * .85, 0, 0, TAU); ctx.fill(); }
   }
+  // painted sunset sky and a far city skyline (3D film style); the drawn versions show until they load
+  const ART = {}; for (const n of ['fly-sky', 'fly-city']) { const im = new Image(); im.onload = () => ART[n] = im; im.src = 'hero-art/' + n + '.webp'; }
   let last = performance.now(), T = 0;
   function loop(now) {
     requestAnimationFrame(loop);
@@ -110,16 +112,24 @@
     const sp = 90 + starCount * .8; scroll += sp * dt;
     // sky
     const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2f2c78'); g.addColorStop(.55, '#a463b8'); g.addColorStop(1, '#ffb38a');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    const sx = W * .78, sy = H * .78; const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, H * .5); sg.addColorStop(0, 'rgba(255,230,170,.75)'); sg.addColorStop(1, 'rgba(255,230,170,0)');
-    ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H);
-    for (const c of clouds) { c.x -= sp * c.z * .5 * dt; if (c.x < -200) { c.x = W + 200; c.y = rand(H * .05, H * .7); } drawCloud(c.x, c.y, Math.min(W, H) * .06 * c.s, `rgba(255,240,250,${.25 + .3 * c.z})`); }
+    const sky = ART['fly-sky'];
+    if (sky) { const sc = Math.max(W / sky.width, H / sky.height) * 1.04, w = sky.width * sc, h = sky.height * sc; ctx.drawImage(sky, (W - w) / 2 + Math.sin(T * .03) * (w - W) * .4, H - h, w, h); }
+    else { ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+    if (!sky) { const sx = W * .78, sy = H * .78; const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, H * .5); sg.addColorStop(0, 'rgba(255,230,170,.75)'); sg.addColorStop(1, 'rgba(255,230,170,0)');
+    ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H); }
+    for (const c of clouds) { c.x -= sp * c.z * .5 * dt; if (c.x < -200) { c.x = W + 200; c.y = rand(H * .05, H * .7); } drawCloud(c.x, c.y, Math.min(W, H) * .06 * c.s, `rgba(255,240,250,${sky ? .08 + .12 * c.z : .25 + .3 * c.z})`); }
     // far city
+    const cityImg = ART['fly-city'];
+    if (cityImg) {
+      const ch = Math.min(H * .3, 260), cw = cityImg.width * ch / cityImg.height, gap = cw * .15, step = cw + gap, o = (scroll * .25) % step;
+      ctx.globalAlpha = .9; for (let x = -o; x < W; x += step) ctx.drawImage(cityImg, x, H - ch, cw, ch); ctx.globalAlpha = 1;
+    } else {
     ctx.fillStyle = '#4a3473';
     const off = (scroll * .25) % (W + 200);
     for (const b of city) { const x = b.x - off; const xx = x < -100 ? x + W * 2 + 200 : x; ctx.fillRect(xx, H - b.h, b.w, b.h); }
     ctx.fillStyle = 'rgba(255,220,140,.5)';
     for (const b of city) { if (b.win < .5) continue; const x = b.x - off, xx = x < -100 ? x + W * 2 + 200 : x; for (let wy = H - b.h + 8; wy < H - 8; wy += 14) ctx.fillRect(xx + 6, wy, 4, 5); }
+    }
     // spawn stars and storm clouds
     if (Math.random() < dt * 1.6) stars.push({ x: W + 30, y: rand(H * .1, H * .85), ph: rand(0, TAU) });
     if (Math.random() < dt * .35 && storms.filter(s => !s.happy).length < 3) storms.push({ x: W + 160, y: rand(H * .12, H * .6), w: Math.min(W, H) * rand(.16, .24), hp: 6, happy: 0, hit: 0 });
