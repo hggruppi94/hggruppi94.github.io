@@ -52,6 +52,17 @@ h1,h2,h3{font-family:Unbounded,sans-serif;margin:0;letter-spacing:-.02em}
 .orb b{position:absolute;inset:30%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--teal) 35%,#0b3f3a 75%);
   box-shadow:0 0 60px 10px rgba(25,195,177,.45),0 0 120px 40px rgba(255,122,89,.18);animation:breathe 4.8s ease-in-out infinite}
 @keyframes breathe{50%{transform:scale(1.06)}}
+/* Touchable hero: a canvas over the whole hero answers every move or tap with soft rings and drifting bubbles.
+   Everything fades in and out slowly; nothing flashes. Sound stays off until the visitor turns it on. */
+.hero{position:relative}
+.hero>canvas{position:absolute;inset:-40px -4vw;width:calc(100% + 8vw);height:calc(100% + 80px);pointer-events:none;z-index:0}
+.hero>div{position:relative;z-index:1}
+.orb{cursor:pointer;touch-action:manipulation}
+.orbwrap{display:flex;flex-direction:column;align-items:center;gap:14px;justify-self:center;width:100%;max-width:420px}
+.hint{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--mut)}
+.hint button{appearance:none;font:inherit;font-size:13px;color:var(--mut);background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer}
+.hint button[aria-pressed="true"]{color:var(--teal);border-color:rgba(25,195,177,.45)}
+.hint button:focus-visible,.orb:focus-visible{outline:3px solid var(--teal);outline-offset:4px;border-radius:999px}
 
 /* Featured game */
 .feature{position:relative;border-radius:24px;padding:2px;background:linear-gradient(135deg,var(--teal),transparent 40%,transparent 60%,var(--coral));
@@ -98,7 +109,7 @@ h1,h2,h3{font-family:Unbounded,sans-serif;margin:0;letter-spacing:-.02em}
 .cta .btns{justify-content:center}
 :focus-visible{outline:3px solid var(--coral);outline-offset:3px}
 
-@media(max-width:820px){.hero,.split{grid-template-columns:1fr}.orb{max-width:260px;order:-1}.feature>div{grid-template-columns:1fr}section{padding-block:40px}.hero{padding-top:36px}}
+@media(max-width:820px){.hero,.split{grid-template-columns:1fr}.orb{max-width:260px}.orbwrap{order:-1}.feature>div{grid-template-columns:1fr}section{padding-block:40px}.hero{padding-top:36px}}
 @media(prefers-reduced-motion:reduce){.grad,.orb i,.orb b{animation:none}.orb i{opacity:.5}.btn,.card{transition:none}}
 
 /* Pitch additions: stats strip, three ways to play, audiences, services, FAQ. */
@@ -155,7 +166,11 @@ h1,h2,h3{font-family:Unbounded,sans-serif;margin:0;letter-spacing:-.02em}
       <a class="btn ghost" href="https://www.playtherapyservices.org/games" target="_top">Try the worlds</a>
     </div>
   </div>
-  <div class="orb" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+  <div class="orbwrap">
+    <div class="orb" role="button" tabindex="0" aria-label="Touch the light to send out a ripple"><i></i><i></i><i></i><i></i><b></b></div>
+    <div class="hint"><span>Touch the light, or move across it.</span><button type="button" id="snd" aria-pressed="false">Sound off</button></div>
+  </div>
+  <canvas id="calm" aria-hidden="true"></canvas>
 </section>
 
 <div class="stats">
@@ -281,5 +296,55 @@ h1,h2,h3{font-family:Unbounded,sans-serif;margin:0;letter-spacing:-.02em}
 </section>
 
 </main>
+<script>
+/* Touchable hero. Moving leaves a gentle trail of bubbles; a tap or a press on the orb sends out a ring and a small burst.
+   The loop only runs while something is on screen, so the page stays light inside the Wix embed. */
+(function(){
+  var hero=document.querySelector('.hero'), cv=document.getElementById('calm'), cx=cv.getContext('2d'),
+      orb=document.querySelector('.orb'), snd=document.getElementById('snd');
+  var still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var cols=['25,195,177','255,122,89','91,140,255','255,61,154','255,194,61'];
+  var bubbles=[], rings=[], W=0, H=0, dpr=1, running=false, last=0, lastMove=0, ci=0;
+  function size(){ var r=cv.getBoundingClientRect(); dpr=Math.min(2,devicePixelRatio||1);
+    W=r.width; H=r.height; cv.width=W*dpr; cv.height=H*dpr; cx.setTransform(dpr,0,0,dpr,0,0); }
+  size(); addEventListener('resize',size);
+  function pos(e){ var r=cv.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top}; }
+  function col(){ ci=(ci+1)%cols.length; return cols[ci]; }
+  function bubble(x,y,big){ if(bubbles.length>70) bubbles.shift();
+    var a=Math.random()*Math.PI*2, sp=big?(.25+Math.random()*.6):(.1+Math.random()*.25);
+    bubbles.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-.25,r:(big?14:7)+Math.random()*(big?22:11),
+      c:col(),life:0,max:(still?2200:4200)+Math.random()*2400,wob:Math.random()*6}); go(); }
+  function ring(x,y){ if(rings.length>8) rings.shift(); rings.push({x:x,y:y,c:col(),life:0,max:still?2000:3200}); go(); }
+  function burst(x,y){ ring(x,y); for(var i=0;i<(still?3:9);i++) bubble(x,y,true); chime(); }
+  hero.addEventListener('pointermove',function(e){ var n=performance.now(); if(n-lastMove<(still?260:90)) return; lastMove=n;
+    var p=pos(e); bubble(p.x,p.y,false); });
+  hero.addEventListener('pointerdown',function(e){ if(e.target.closest('a,button')) return; var p=pos(e); burst(p.x,p.y); });
+  orb.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault();
+    var r=orb.getBoundingClientRect(), c=cv.getBoundingClientRect(); burst(r.left+r.width/2-c.left,r.top+r.height/2-c.top); } });
+  /* Soft chime: a sine note on a pentatonic scale with a slow fade, so any order of taps sounds pleasant. */
+  var ac=null, on=false, notes=[392,440,523.25,587.33,659.25,783.99], ni=0;
+  snd.addEventListener('click',function(){ on=!on; snd.setAttribute('aria-pressed',on); snd.textContent=on?'Sound on':'Sound off';
+    if(on&&!ac){ try{ ac=new (window.AudioContext||window.webkitAudioContext)(); }catch(_){} } if(on) chime(); });
+  function chime(){ if(!on||!ac) return; if(ac.state==='suspended') ac.resume();
+    var t=ac.currentTime, f=notes[(ni=(ni+1+Math.floor(Math.random()*3))%notes.length)];
+    [1,2].forEach(function(m,k){ var o=ac.createOscillator(), g=ac.createGain(); o.type='sine'; o.frequency.value=f*m;
+      g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(k?.025:.08,t+.04); g.gain.exponentialRampToValueAtTime(.0001,t+2.6);
+      o.connect(g).connect(ac.destination); o.start(t); o.stop(t+2.7); }); }
+  function go(){ if(!running){ running=true; last=performance.now(); requestAnimationFrame(tick); } }
+  function ease(k){ return k<.15? k/.15 : 1-(k-.15)/.85; }   /* fade in quickly, fade out slowly */
+  function tick(n){ var dt=Math.min(50,n-last); last=n; cx.clearRect(0,0,W,H); cx.globalCompositeOperation='lighter';
+    for(var i=rings.length-1;i>=0;i--){ var q=rings[i]; q.life+=dt; var k=q.life/q.max; if(k>=1){ rings.splice(i,1); continue; }
+      var rad=20+k*Math.min(W,H)*.55; cx.strokeStyle='rgba('+q.c+','+(.55*(1-k)*Math.min(1,k*8))+')'; cx.lineWidth=2.5*(1-k)+.5;
+      cx.beginPath(); cx.arc(q.x,q.y,rad,0,7); cx.stroke(); }
+    for(i=bubbles.length-1;i>=0;i--){ var b=bubbles[i]; b.life+=dt; k=b.life/b.max; if(k>=1){ bubbles.splice(i,1); continue; }
+      b.vx*=.995; b.vy=b.vy*.995-.0025*dt/16; b.x+=b.vx*dt/16+Math.sin(b.life/700+b.wob)*.15; b.y+=b.vy*dt/16;
+      var a=ease(k)*.85, g=cx.createRadialGradient(b.x-b.r*.3,b.y-b.r*.35,b.r*.1,b.x,b.y,b.r);
+      g.addColorStop(0,'rgba(255,255,255,'+a*.7+')'); g.addColorStop(.45,'rgba('+b.c+','+a*.45+')'); g.addColorStop(1,'rgba('+b.c+',0)');
+      cx.fillStyle=g; cx.beginPath(); cx.arc(b.x,b.y,b.r,0,7); cx.fill();
+      cx.strokeStyle='rgba('+b.c+','+a*.6+')'; cx.lineWidth=1; cx.stroke(); }
+    cx.globalCompositeOperation='source-over';
+    if(bubbles.length||rings.length) requestAnimationFrame(tick); else running=false; }
+})();
+</script>
 </body>
 </html>
