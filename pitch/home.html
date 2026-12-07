@@ -52,6 +52,17 @@ h1,h2,h3{font-family:Unbounded,sans-serif;margin:0;letter-spacing:-.02em}
 .orb b{position:absolute;inset:30%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--teal) 35%,#0b3f3a 75%);
   box-shadow:0 0 60px 10px rgba(25,195,177,.45),0 0 120px 40px rgba(255,122,89,.18);animation:breathe 4.8s ease-in-out infinite}
 @keyframes breathe{50%{transform:scale(1.06)}}
+/* Touchable hero: a canvas over the whole hero answers every move or tap with soft rings and drifting bubbles.
+   Everything fades in and out slowly; nothing flashes. Sound stays off until the visitor turns it on. */
+.hero{position:relative}
+.hero>canvas{position:absolute;inset:-40px -4vw;width:calc(100% + 8vw);height:calc(100% + 80px);pointer-events:none;z-index:0}
+.hero>div{position:relative;z-index:1}
+.orb{cursor:pointer;touch-action:manipulation}
+.orbwrap{display:flex;flex-direction:column;align-items:center;gap:14px;justify-self:center;width:100%;max-width:420px}
+.hint{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--mut)}
+.hint button{appearance:none;font:inherit;font-size:13px;color:var(--mut);background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer}
+.hint button[aria-pressed="true"]{color:var(--teal);border-color:rgba(25,195,177,.45)}
+.hint button:focus-visible,.orb:focus-visible{outline:3px solid var(--teal);outline-offset:4px;border-radius:999px}
 
 /* Featured game */
 .feature{position:relative;border-radius:24px;padding:2px;background:linear-gradient(135deg,var(--teal),transparent 40%,transparent 60%,var(--coral));
@@ -98,7 +109,7 @@ h1,h2,h3{font-family:Unbounded,sans-serif;margin:0;letter-spacing:-.02em}
 .cta .btns{justify-content:center}
 :focus-visible{outline:3px solid var(--coral);outline-offset:3px}
 
-@media(max-width:820px){.hero,.split{grid-template-columns:1fr}.orb{max-width:260px;order:-1}.feature>div{grid-template-columns:1fr}section{padding-block:40px}.hero{padding-top:36px}}
+@media(max-width:820px){.hero,.split{grid-template-columns:1fr}.orb{max-width:260px}.orbwrap{order:-1}.feature>div{grid-template-columns:1fr}section{padding-block:40px}.hero{padding-top:36px}}
 @media(prefers-reduced-motion:reduce){.grad,.orb i,.orb b{animation:none}.orb i{opacity:.5}.btn,.card{transition:none}}
 
 /* Pitch additions: stats strip, three ways to play, audiences, services, FAQ. */
@@ -140,111 +151,186 @@ h1,h2,h3{font-family:Unbounded,sans-serif;margin:0;letter-spacing:-.02em}
 @media(max-width:980px){.cols4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:820px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cols,.cols4,.problem,.faq{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.wall i{animation:none}}
+
+/* Clearer layout: one heading style per section, and two big doors so visitors only choose by age. */
+.sh{font-size:clamp(26px,3.6vw,40px);line-height:1.08}
+.lead{color:var(--mut);margin:10px 0 24px;max-width:56ch;font-size:clamp(15px,1.5vw,17px)}
+.doors{display:grid;grid-template-columns:1.25fr 1fr;gap:18px}
+.door{display:flex;flex-direction:column;text-decoration:none;color:inherit;border-radius:24px;overflow:hidden;border:1px solid var(--line);background:#14141f;transition:border-color .25s}
+.door:hover{border-color:rgba(25,195,177,.6)}.door.res:hover{border-color:rgba(255,122,89,.6)}
+.door .pic{aspect-ratio:16/7;overflow:hidden;background:#1b1b28;position:relative}
+.door .pic img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
+.door:hover .pic img{transform:scale(1.035)}
+.door .txt{padding:20px 22px 24px;display:flex;flex-direction:column;gap:8px;flex:1}
+.door h3{font-size:clamp(22px,2.6vw,30px)}
+.door p{margin:0;color:var(--mut)}
+.age{align-self:flex-start;font-size:13px;font-weight:600;color:var(--teal);background:rgba(25,195,177,.12);border:1px solid rgba(25,195,177,.3);padding:4px 12px;border-radius:999px}
+.res .age{color:var(--coral);background:rgba(255,122,89,.12);border-color:rgba(255,122,89,.3)}
+.go{margin-top:auto;padding-top:10px;font-weight:700;color:var(--ink)}
+.go::after{content:"";display:inline-block;width:8px;height:8px;margin-left:10px;border-top:2px solid currentColor;border-right:2px solid currentColor;transform:rotate(45deg) translateY(-2px)}
+.thumbs{list-style:none;padding:0;margin:6px 0 0;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.thumbs li{font-size:12px;color:var(--mut);text-align:center}
+.thumbs img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;margin-bottom:4px}
+/* Resonant has no picture here, so a slow tunnel of rings stands in for it. */
+.tunnel{background:radial-gradient(circle at 50% 55%,#1a0f2e,#07070c 70%)}
+.tunnel i{position:absolute;left:50%;top:55%;width:90%;aspect-ratio:1;border-radius:50%;border:2px solid var(--coral);transform:translate(-50%,-50%) scale(.1);opacity:0;animation:tun 8s linear infinite}
+.tunnel i:nth-child(2){animation-delay:1.6s;border-color:var(--pink)}.tunnel i:nth-child(3){animation-delay:3.2s;border-color:var(--blue)}
+.tunnel i:nth-child(4){animation-delay:4.8s;border-color:var(--teal)}.tunnel i:nth-child(5){animation-delay:6.4s;border-color:var(--gold)}
+@keyframes tun{20%{opacity:.7}100%{transform:translate(-50%,-50%) scale(1.6);opacity:0}}
+.hero p{margin:20px 0 26px}
+@media(max-width:820px){.doors{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.tunnel i{animation:none;opacity:.4}.tunnel i:nth-child(2){transform:translate(-50%,-50%) scale(.5)}.tunnel i:nth-child(3){transform:translate(-50%,-50%) scale(.8)}.door .pic img{transition:none}}
+
+/* Feelings picker: the page slowly takes on the colour of the feeling, then suggests a place to start. */
+.wash{position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:0;transition:opacity 2.5s ease,background 2.5s ease}
+body[data-mood] .wash{opacity:1}
+body[data-mood=calm] .wash{background:radial-gradient(70% 50% at 50% 20%,rgba(25,195,177,.22),transparent 75%)}
+body[data-mood=wiggly] .wash{background:radial-gradient(70% 50% at 50% 20%,rgba(255,194,61,.2),transparent 75%)}
+body[data-mood=sleepy] .wash{background:radial-gradient(70% 50% at 50% 20%,rgba(91,140,255,.24),transparent 75%)}
+.mood{text-align:center;padding-block:28px}
+.mood h2{font-size:clamp(20px,2.4vw,26px)}
+.moods{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+.moods button{appearance:none;font:600 16px Figtree,sans-serif;color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:12px 22px;cursor:pointer;display:flex;gap:8px;align-items:center;transition:border-color .4s,background .4s}
+.moods button span{font-size:22px}
+.moods button[aria-pressed=true]{border-color:var(--teal);background:rgba(25,195,177,.12)}
+.pick{min-height:1.6em;margin:16px 0 0;color:#d6d4e2;opacity:0;transition:opacity 1.2s}
+.pick.on{opacity:1}.pick a{color:var(--teal);font-weight:700}
+/* Living cards: the painting stays still until touched, then gentle motion drifts over it. */
+.sub{font-size:18px;margin:36px 0 14px}
+.lives{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+@media(max-width:980px){.lives{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.lives{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.live{text-decoration:none;color:inherit;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#14141f;transition:border-color .4s}
+.live:hover,.live:focus-visible{border-color:var(--c)}
+.live .pic{position:relative;aspect-ratio:1;overflow:hidden}
+.live img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 2s cubic-bezier(.2,.7,.2,1)}
+.live:hover img,.live.on img{transform:scale(1.06)}
+.live canvas{position:absolute;inset:0;width:100%;height:100%}
+.live h3{font-size:14px;margin:12px 12px 4px}
+.live p{margin:0 12px 14px;color:var(--mut);font-size:13px;line-height:1.4}
+/* Try it here */
+.toy{border-radius:24px;border:1px solid var(--line);background:#0e0e18;overflow:hidden}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;padding:12px;border-bottom:1px solid var(--line)}
+.tabs button{appearance:none;font:600 15px Figtree,sans-serif;color:var(--mut);background:none;border:1px solid transparent;border-radius:999px;padding:8px 16px;cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--line);background:var(--glass)}
+.tabs .snd2{margin-left:auto;font-size:13px;border-color:var(--line)}
+.tabs .snd2[aria-pressed=true]{color:var(--teal)}
+#toy{display:block;width:100%;height:clamp(260px,38vw,400px);touch-action:none;cursor:pointer}
+.toyhint{margin:0;padding:10px 16px 14px;color:var(--mut);font-size:14px}
+@media(prefers-reduced-motion:reduce){.wash,.pick{transition:none}.live img{transition:none}}
 </style>
 </head>
 <body>
+<div class="wash" aria-hidden="true"></div>
 <main class="wrap">
 
 <section class="hero">
   <div>
-    <div class="badges"><span>Play therapy informed</span><span class="c">Screen or projector</span><span>Works offline</span></div>
     <h1 class="grad">A sensory room on any screen.</h1>
-    <p>Play Therapy Services brings calming games and digital worlds to your students and clients. Use them on a tablet, on the classroom TV, or projected across a wall to turn any room into an immersive sensory space.</p>
+    <p>Calming games and digital worlds for kids who need a place to regulate. Play on a tablet, the classroom TV, or projected across a wall.</p>
     <div class="btns">
-      <a class="btn main" href="tel:713-264-8959" target="_top">Book a demo</a>
-      <a class="btn ghost" href="https://www.playtherapyservices.org/games" target="_top">Try the worlds</a>
+      <a class="btn main" href="#play" id="startPlay">Start playing</a>
+      <a class="btn ghost" href="tel:713-264-8959" target="_top">Book a free demo</a>
     </div>
   </div>
-  <div class="orb" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+  <div class="orbwrap">
+    <div class="orb" role="button" tabindex="0" aria-label="Touch the light to send out a ripple"><i></i><i></i><i></i><i></i><b></b></div>
+    <div class="hint"><span>Touch the light, or move across it.</span><button type="button" id="snd" aria-pressed="false">Sound off</button></div>
+  </div>
+  <canvas id="calm" aria-hidden="true"></canvas>
 </section>
 
-<div class="stats">
-  <div><b>6</b><span>digital worlds in Resonant</span></div>
-  <div><b>5</b><span>touch-based calming activities</span></div>
-  <div><b>1 tap</b><span>to go full screen</span></div>
-  <div><b>Any room</b><span>with a screen or projector</span></div>
-</div>
-
-<section class="problem">
-  <div>
-    <span class="k">The problem</span>
-    <h2>Every child needs a place to regulate. Not every school has room for one.</h2>
-    <p>Physical sensory rooms take space, budget and time to build, so many kids go without. When big feelings hit, they need somewhere to slow down, reset, and get back to learning.</p>
+<section class="mood" aria-labelledby="moodh">
+  <h2 id="moodh">How are you feeling right now?</h2>
+  <div class="moods" role="group" aria-label="Pick a feeling">
+    <button type="button" data-m="calm" aria-pressed="false"><span>😌</span>Calm</button>
+    <button type="button" data-m="wiggly" aria-pressed="false"><span>🤸</span>Wiggly</button>
+    <button type="button" data-m="sleepy" aria-pressed="false"><span>😴</span>Sleepy</button>
   </div>
-  <div class="vs">
-    <div><b>A traditional sensory room</b><span>A dedicated room, special equipment and a big upfront cost.</span></div>
-    <div class="y"><b>A digital sensory room</b><span>The screens and projectors you already have, set up in minutes and ready for any session.</span></div>
+  <p class="pick" id="pick" aria-live="polite"></p>
+</section>
+
+<section id="play">
+  <h2 class="sh">Choose where to play</h2>
+  <p class="lead">Both are free to try right now. Pick by age.</p>
+  <div class="doors">
+    <a class="door" href="https://haydenautomates.com/sensory-play/dashboard.html" target="_top">
+      <div class="pic"><img src="https://haydenautomates.com/sensory-play/dashboard-art/rooms.webp" alt="" loading="lazy"></div>
+      <div class="txt">
+        <span class="age">Younger kids</span>
+        <h3>Sensory Play</h3>
+        <p>Gentle touch activities that answer with sound and movement, plus six glowing rooms for a TV or projector.</p>
+        <span class="go">Open Sensory Play</span>
+      </div>
+    </a>
+    <a class="door res" href="https://www.playtherapyservices.org/games" target="_top">
+      <div class="pic tunnel" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="txt">
+        <span class="age">Older kids and teens</span>
+        <h3>Resonant</h3>
+        <p>Ride a tunnel of light where every move plays a note. Six worlds, and the game adjusts its intensity to fit the player.</p>
+        <span class="go">Play Resonant</span>
+      </div>
+    </a>
+  </div>
+  <h3 class="sub">Or jump straight into an activity</h3>
+  <div class="lives">
+    <a class="live" data-k="kitty" href="https://haydenautomates.com/sensory-play/index.html" target="_top" style="--c:var(--pink)">
+      <div class="pic"><img src="https://haydenautomates.com/sensory-play/dashboard-art/kitty.webp" alt="" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+      <h3>Sensory Kitty</h3><p>Brush, bathe and feed a kitten that purrs back.</p>
+    </a>
+    <a class="live" data-k="bubbles" href="https://haydenautomates.com/sensory-play/bubbles.html" target="_top" style="--c:var(--blue)">
+      <div class="pic"><img src="https://haydenautomates.com/sensory-play/dashboard-art/bubbles.webp" alt="" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+      <h3>Bubble Pop</h3><p>Pop drifting bubbles over painted scenes.</p>
+    </a>
+    <a class="live" data-k="sand" href="https://haydenautomates.com/sensory-play/sand.html" target="_top" style="--c:var(--gold)">
+      <div class="pic"><img src="https://haydenautomates.com/sensory-play/dashboard-art/sand.webp" alt="" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+      <h3>Liquid Sand</h3><p>Pour, smooth and dig flowing sand.</p>
+    </a>
+    <a class="live" data-k="garden" href="https://haydenautomates.com/sensory-play/garden.html" target="_top" style="--c:var(--green)">
+      <div class="pic"><img src="https://haydenautomates.com/sensory-play/dashboard-art/garden.webp" alt="" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+      <h3>Sound Garden</h3><p>Plant singing flowers and make a song.</p>
+    </a>
+    <a class="live" data-k="hero" href="https://haydenautomates.com/sensory-play/hero.html" target="_top" style="--c:var(--coral)">
+      <div class="pic"><img src="https://haydenautomates.com/sensory-play/dashboard-art/hero.webp" alt="" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+      <h3>Superhero Creator</h3><p>Design a hero, then fly through the sky.</p>
+    </a>
+    <a class="live" data-k="rooms" href="https://haydenautomates.com/sensory-play/rooms/index.html" target="_top" style="--c:var(--teal)">
+      <div class="pic"><img src="https://haydenautomates.com/sensory-play/dashboard-art/rooms.webp" alt="" loading="lazy"><canvas aria-hidden="true"></canvas></div>
+      <h3>Sensory Rooms</h3><p>Six glowing rooms for a TV or projector.</p>
+    </a>
+  </div>
+</section>
+
+<section id="try">
+  <h2 class="sh">Try it here</h2>
+  <p class="lead">A taste of the games, right on this page. Pick a toy and touch the box.</p>
+  <div class="toy">
+    <div class="tabs" role="tablist" aria-label="Pick a toy">
+      <button type="button" role="tab" data-t="pop" aria-selected="true">🫧 Pop bubbles</button>
+      <button type="button" role="tab" data-t="sand" aria-selected="false">🌊 Pour sand</button>
+      <button type="button" role="tab" data-t="bloom" aria-selected="false">🌷 Plant flowers</button>
+      <button type="button" class="snd2" aria-pressed="false">Sound off</button>
+    </div>
+    <canvas id="toy" aria-label="Play area"></canvas>
+    <p class="toyhint" id="toyhint">Tap the bubbles to pop them.</p>
   </div>
 </section>
 
 <section>
-  <div class="head">
-    <div><span class="k">How it works</span><h2>Three ways to experience it</h2></div>
-    <p>Same worlds, any size. Start small on one device, then project it when you want the whole room to take part.</p>
-  </div>
+  <h2 class="sh">Use it three ways</h2>
+  <p class="lead">Same worlds, any size. Start on one device, then project it when you want the whole room to take part.</p>
   <div class="cols">
     <div class="box" style="--c:var(--teal)"><div class="e">📱</div><h3>Personal screen</h3><p>One child, one tablet or laptop. A quiet reset in a calm corner or during a session.</p></div>
-    <div class="box" style="--c:var(--blue)"><div class="e">📺</div><h3>Classroom display</h3><p>Put it on the smart board or TV for a whole-group calm-down, a brain break, or a transition.</p></div>
-    <div class="box" style="--c:var(--coral)"><div class="e">📽️</div><h3>Projected room</h3><p>Project a world onto a wall to fill the room with light, colour and sound. Dim the lights and let them explore.</p></div>
-  </div>
-  <div class="wall" style="margin-top:14px" aria-hidden="true"><i></i><i></i><i></i><i></i><span>Projected room</span></div>
-</section>
-
-<section id="worlds">
-  <div class="feature"><div>
-    <div>
-      <span class="k">Featured world</span>
-      <h2 class="grad">Resonant</h2>
-      <p>Ride through a tunnel of light where every action plays a note in the music. Six worlds, each with its own colours, scale and tempo, and a game that adjusts its intensity to fit the player. Built for older kids and teens who want something that feels like a real game.</p>
-      <ul class="tags"><li>6 worlds</li><li>Music you make</li><li>Adapts to the player</li><li>Mouse or touch</li></ul>
-    </div>
-    <a class="btn main" href="https://www.playtherapyservices.org/games" target="_top">Try Resonant</a>
-  </div></div>
-</section>
-
-<section id="activities">
-  <div class="head">
-    <div><span class="k">Sensory activities</span><h2>Calm, cause and effect</h2></div>
-    <p>Short, touch-based activities for younger kids. Each one responds with gentle sound and movement. Try them now.</p>
-  </div>
-  <div class="grid">
-    <a class="card" style="--c:var(--pink)" href="https://haydenautomates.com/sensory-play/dashboard.html" target="_top"><small>Play</small><div class="e">🐱</div><h3>Sensory Kitty</h3><p>Brush, bathe, feed and play with a fluffy kitten that purrs back and naps when left alone.</p></a>
-    <a class="card" style="--c:var(--blue)" href="https://haydenautomates.com/sensory-play/dashboard.html" target="_top"><small>Play</small><div class="e">🫧</div><h3>Bubble Pop</h3><p>Pop drifting bubbles, or grow your own bubble by gobbling smaller ones.</p></a>
-    <a class="card" style="--c:var(--gold)" href="https://haydenautomates.com/sensory-play/dashboard.html" target="_top"><small>Play</small><div class="e">🌊</div><h3>Liquid Sand</h3><p>Draw in flowing sand that ripples and settles under your finger.</p></a>
-    <a class="card" style="--c:var(--green)" href="https://haydenautomates.com/sensory-play/dashboard.html" target="_top"><small>Play</small><div class="e">🎹</div><h3>Sound Garden</h3><p>Plant singing flowers to make music, then chain garden beds into a song.</p></a>
-    <a class="card" style="--c:var(--coral)" href="https://haydenautomates.com/sensory-play/dashboard.html" target="_top"><small>Play</small><div class="e">🦸</div><h3>Superhero Creator</h3><p>Build your own hero: mix costumes and colours, and combine powers for super-effects.</p></a>
-    <a class="card" style="--c:var(--blue)" href="https://haydenautomates.com/sensory-play/dashboard.html" target="_top"><small>Room</small><div class="e">🌌</div><h3>Sensory Rooms</h3><p>Six full-screen calming rooms for a TV or projector. Play by touch, a game controller, or by moving in front of a camera.</p></a>
-  </div>
-</section>
-
-<section>
-  <div class="head">
-    <div><span class="k">Who it's for</span><h2>Built for the people who help kids regulate</h2></div>
-  </div>
-  <div class="cols cols4">
-    <div class="box" style="--c:var(--teal)"><div class="e">🏫</div><h3>Schools</h3><p>Special education rooms, counselors' offices and calm corners, without building a new room.</p></div>
-    <div class="box" style="--c:var(--coral)"><div class="e">🧸</div><h3>Play therapists</h3><p>A digital tool to use in session, alongside the work you already do.</p></div>
-    <div class="box" style="--c:var(--blue)"><div class="e">🏥</div><h3>Clinics and centers</h3><p>Waiting rooms and therapy spaces that feel calm the moment kids walk in.</p></div>
-    <div class="box" style="--c:var(--pink)"><div class="e">🏠</div><h3>Families</h3><p>The same calming worlds at home, so the strategies carry over between sessions.</p></div>
-  </div>
-</section>
-
-<section>
-  <div class="head">
-    <div><span class="k">Services</span><h2>What we offer</h2></div>
-    <p>Start with the free worlds, then bring us in when you want a full setup or something built for your kids.</p>
-  </div>
-  <div class="cols">
-    <div class="box" style="--c:var(--teal)"><h3>Sensory room setup</h3><p>We help you turn a room you already have into a projected sensory space.</p><ul><li>Screen and projector guidance</li><li>Layout, lighting and sound</li><li>Staff walkthrough</li></ul></div>
-    <div class="box" style="--c:var(--coral)"><h3>Guided sessions</h3><p>Play therapy informed sessions that use the worlds to practice noticing and regulating.</p><ul><li>For individuals or groups</li><li>In person or on screen</li><li>Simple take-home routines</li></ul></div>
-    <div class="box" style="--c:var(--blue)"><h3>Custom worlds</h3><p>Digital worlds designed around your students: their themes, colours and sensory needs.</p><ul><li>Built for screen and projector</li><li>Calming or energising</li><li>Yours to keep using</li></ul></div>
+    <div class="box" style="--c:var(--blue)"><div class="e">📺</div><h3>Classroom display</h3><p>On the smart board or TV for a whole-group calm-down, a brain break or a transition.</p></div>
+    <div class="box" style="--c:var(--coral)"><div class="e">📽️</div><h3>Projected room</h3><p>Fill a wall with light, colour and sound. Dim the lights and let them explore.</p></div>
   </div>
 </section>
 
 <section class="split">
   <div>
-    <span class="k">Why it works</span>
     <h2>Space to slow down, take in the moment, and just be.</h2>
+    <p class="lead">Physical sensory rooms take space, budget and time to build, so many kids go without. A digital one uses the screens you already have.</p>
     <div class="steps">
       <div><b>Explore</b><span>Try things at your own pace, no pressure.</span></div>
       <div><b>Notice</b><span>See what helps your body feel settled.</span></div>
@@ -260,11 +346,21 @@ h1,h2,h3{font-family:Unbounded,sans-serif;margin:0;letter-spacing:-.02em}
 </section>
 
 <section>
-  <div class="head"><div><span class="k">Questions</span><h2>Good to know</h2></div></div>
+  <h2 class="sh">How we can help</h2>
+  <p class="lead">For schools, play therapists, clinics and families. Start with the free games, then bring us in for a full setup.</p>
+  <div class="cols">
+    <div class="box" style="--c:var(--teal)"><h3>Sensory room setup</h3><p>We help you turn a room you already have into a projected sensory space.</p><ul><li>Screen and projector guidance</li><li>Layout, lighting and sound</li><li>Staff walkthrough</li></ul></div>
+    <div class="box" style="--c:var(--coral)"><h3>Guided sessions</h3><p>Play therapy informed sessions that use the worlds to practice noticing and regulating.</p><ul><li>For individuals or groups</li><li>In person or on screen</li><li>Simple take-home routines</li></ul></div>
+    <div class="box" style="--c:var(--blue)"><h3>Custom worlds</h3><p>Digital worlds designed around your students: their themes, colours and sensory needs.</p><ul><li>Built for screen and projector</li><li>Calming or energising</li><li>Yours to keep using</li></ul></div>
+  </div>
+</section>
+
+<section>
+  <h2 class="sh">Good to know</h2>
   <div class="faq">
     <details><summary>What equipment do I need?</summary><p>Any device with a web browser. A tablet or laptop works for one child. For a projected room, connect that device to a projector or a large TV.</p></details>
     <details><summary>Does it need the internet?</summary><p>The sensory activities keep working offline once they have loaded. Resonant needs a connection to start.</p></details>
-    <details><summary>What ages is it for?</summary><p>The touch activities suit younger kids. Resonant is built for older kids and teens who want a real game.</p></details>
+    <details><summary>What ages is it for?</summary><p>Sensory Play suits younger kids. Resonant is built for older kids and teens who want a real game.</p></details>
     <details><summary>Is this therapy?</summary><p>It's a play therapy informed tool that supports regulation. It works alongside the care of teachers, counselors and therapists, not in place of it.</p></details>
   </div>
 </section>
@@ -275,11 +371,184 @@ h1,h2,h3{font-family:Unbounded,sans-serif;margin:0;letter-spacing:-.02em}
     <p>Book a free demo and we'll show you the worlds on a screen and a projector, and help you plan a setup for your space.</p>
     <div class="btns">
       <a class="btn main" href="tel:713-264-8959" target="_top">Call 713-264-8959</a>
-      <a class="btn ghost" href="https://www.playtherapyservices.org/games" target="_top">Try it now</a>
     </div>
   </div>
 </section>
 
 </main>
+<script>
+/* Shared sound: off until the visitor turns it on with any Sound button; every button shows the same state.
+   All notes come from one pentatonic scale with slow fades, so any order of touches sounds pleasant. */
+window.CalmSnd=(function(){
+  var ac=null, on=false, notes=[392,440,523.25,587.33,659.25,783.99], ni=0, btns=[];
+  function sync(){ btns.forEach(function(b){ b.setAttribute('aria-pressed',on); b.textContent=on?'Sound on':'Sound off'; }); }
+  function tone(f,len,vol,type){ if(!on||!ac) return; if(ac.state==='suspended') ac.resume();
+    var t=ac.currentTime, o=ac.createOscillator(), g=ac.createGain(); o.type=type||'sine'; o.frequency.value=f;
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol||.07,t+.03); g.gain.exponentialRampToValueAtTime(.0001,t+(len||2));
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t+(len||2)+.1); }
+  function note(i){ var f=i==null? notes[(ni=(ni+1+Math.floor(Math.random()*3))%notes.length)] : notes[Math.max(0,Math.min(5,i))];
+    tone(f,2.6,.08); tone(f*2,2.2,.02); }
+  return { add:function(b){ btns.push(b); b.addEventListener('click',function(){ on=!on;
+      if(on&&!ac){ try{ ac=new (window.AudioContext||window.webkitAudioContext)(); }catch(_){} }
+      sync(); if(on) note(); }); },
+    note:note, tone:tone, get on(){ return on; } };
+})();
+</script>
+<script>
+/* Touchable hero. Moving leaves a gentle trail of bubbles; a tap or a press on the orb sends out a ring and a small burst.
+   The loop only runs while something is on screen, so the page stays light inside the Wix embed. */
+(function(){
+  var hero=document.querySelector('.hero'), cv=document.getElementById('calm'), cx=cv.getContext('2d'),
+      orb=document.querySelector('.orb'), snd=document.getElementById('snd');
+  var still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var cols=['25,195,177','255,122,89','91,140,255','255,61,154','255,194,61'];
+  var bubbles=[], rings=[], W=0, H=0, dpr=1, running=false, last=0, lastMove=0, ci=0;
+  function size(){ var r=cv.getBoundingClientRect(); dpr=Math.min(2,devicePixelRatio||1);
+    W=r.width; H=r.height; cv.width=W*dpr; cv.height=H*dpr; cx.setTransform(dpr,0,0,dpr,0,0); }
+  size(); addEventListener('resize',size);
+  function pos(e){ var r=cv.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top}; }
+  function col(){ ci=(ci+1)%cols.length; return cols[ci]; }
+  function bubble(x,y,big){ if(bubbles.length>70) bubbles.shift();
+    var a=Math.random()*Math.PI*2, sp=big?(.25+Math.random()*.6):(.1+Math.random()*.25);
+    bubbles.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-.25,r:(big?14:7)+Math.random()*(big?22:11),
+      c:col(),life:0,max:(still?2200:4200)+Math.random()*2400,wob:Math.random()*6}); go(); }
+  function ring(x,y){ if(rings.length>8) rings.shift(); rings.push({x:x,y:y,c:col(),life:0,max:still?2000:3200}); go(); }
+  function burst(x,y){ ring(x,y); for(var i=0;i<(still?3:9);i++) bubble(x,y,true); chime(); }
+  hero.addEventListener('pointermove',function(e){ var n=performance.now(); if(n-lastMove<(still?260:90)) return; lastMove=n;
+    var p=pos(e); bubble(p.x,p.y,false); });
+  hero.addEventListener('pointerdown',function(e){ if(e.target.closest('a,button')) return; var p=pos(e); burst(p.x,p.y); });
+  orb.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault();
+    var r=orb.getBoundingClientRect(), c=cv.getBoundingClientRect(); burst(r.left+r.width/2-c.left,r.top+r.height/2-c.top); } });
+  /* Soft chime: a sine note on a pentatonic scale with a slow fade, so any order of taps sounds pleasant. */
+  CalmSnd.add(snd); function chime(){ CalmSnd.note(); }
+  function go(){ if(!running){ running=true; last=performance.now(); requestAnimationFrame(tick); } }
+  function ease(k){ return k<.15? k/.15 : 1-(k-.15)/.85; }   /* fade in quickly, fade out slowly */
+  function tick(n){ var dt=Math.min(50,n-last); last=n; cx.clearRect(0,0,W,H); cx.globalCompositeOperation='lighter';
+    for(var i=rings.length-1;i>=0;i--){ var q=rings[i]; q.life+=dt; var k=q.life/q.max; if(k>=1){ rings.splice(i,1); continue; }
+      var rad=20+k*Math.min(W,H)*.55; cx.strokeStyle='rgba('+q.c+','+(.55*(1-k)*Math.min(1,k*8))+')'; cx.lineWidth=2.5*(1-k)+.5;
+      cx.beginPath(); cx.arc(q.x,q.y,rad,0,7); cx.stroke(); }
+    for(i=bubbles.length-1;i>=0;i--){ var b=bubbles[i]; b.life+=dt; k=b.life/b.max; if(k>=1){ bubbles.splice(i,1); continue; }
+      b.vx*=.995; b.vy=b.vy*.995-.0025*dt/16; b.x+=b.vx*dt/16+Math.sin(b.life/700+b.wob)*.15; b.y+=b.vy*dt/16;
+      var a=ease(k)*.85, g=cx.createRadialGradient(b.x-b.r*.3,b.y-b.r*.35,b.r*.1,b.x,b.y,b.r);
+      g.addColorStop(0,'rgba(255,255,255,'+a*.7+')'); g.addColorStop(.45,'rgba('+b.c+','+a*.45+')'); g.addColorStop(1,'rgba('+b.c+',0)');
+      cx.fillStyle=g; cx.beginPath(); cx.arc(b.x,b.y,b.r,0,7); cx.fill();
+      cx.strokeStyle='rgba('+b.c+','+a*.6+')'; cx.lineWidth=1; cx.stroke(); }
+    cx.globalCompositeOperation='source-over';
+    if(bubbles.length||rings.length) requestAnimationFrame(tick); else running=false; }
+})();
+</script>
+<script>
+var STILL=matchMedia('(prefers-reduced-motion: reduce)').matches, B='https://haydenautomates.com/sensory-play/';
+function fit(cv){ var r=cv.getBoundingClientRect(), d=Math.min(2,devicePixelRatio||1); cv.width=r.width*d; cv.height=r.height*d;
+  var c=cv.getContext('2d'); c.setTransform(d,0,0,d,0,0); return {c:c,W:r.width,H:r.height}; }
+
+/* Feelings picker */
+(function(){
+  var pick=document.getElementById('pick'), S={
+    calm:['Calm is a lovely place to make music. Try ','Sound Garden','garden.html','.'],
+    wiggly:['Wiggly bodies love popping. Try ','Bubble Pop','bubbles.html',', or fly a hero in Superhero Creator.'],
+    sleepy:['Let the lights do the work. Try the ','Sensory Rooms','rooms/index.html',' and dim the room.']};
+  document.querySelectorAll('.moods button').forEach(function(b){ b.addEventListener('click',function(){
+    var m=b.dataset.m, same=document.body.dataset.mood===m;
+    document.querySelectorAll('.moods button').forEach(function(x){ x.setAttribute('aria-pressed',!same&&x===b); });
+    pick.classList.remove('on');
+    if(same){ delete document.body.dataset.mood; return; }
+    document.body.dataset.mood=m; var t=S[m];
+    setTimeout(function(){ pick.innerHTML=''; pick.append(t[0]); var a=document.createElement('a'); a.href=B+t[2]; a.target='_top';
+      a.textContent=t[1]; pick.append(a,t[3]); pick.classList.add('on'); },STILL?0:300);
+    CalmSnd.note({calm:2,wiggly:5,sleepy:0}[m]); }); });
+})();
+
+/* Living cards: hover, focus or a first tap starts a short themed motion over the painting. */
+(function(){
+  var KIND={kitty:['255,150,200','heart',-1],bubbles:['150,200,255','bubble',-1],sand:['255,215,140','grain',1],
+            garden:['140,230,150','note',-1],hero:['255,190,120','spark',-1],rooms:['120,240,225','glow',0]},
+      SONG={kitty:0,bubbles:4,sand:1,garden:3,hero:5,rooms:2};
+  document.querySelectorAll('.live').forEach(function(card){
+    var cv=card.querySelector('canvas'), k=KIND[card.dataset.k], parts=[], g=null, run=false, active=false, last=0, add=0;
+    function start(){ active=true; card.classList.add('on'); if(!g) g=fit(cv); CalmSnd.note(SONG[card.dataset.k]);
+      if(!run){ run=true; last=performance.now(); requestAnimationFrame(tick); } }
+    function stop(){ active=false; card.classList.remove('on'); }
+    card.addEventListener('pointerenter',function(e){ if(e.pointerType==='mouse') start(); });
+    card.addEventListener('pointerleave',stop); card.addEventListener('focus',start); card.addEventListener('blur',stop);
+    /* On touch screens the first tap wakes the card, the second opens the game. */
+    card.addEventListener('click',function(e){ if(!card.classList.contains('on')){ e.preventDefault(); start(); setTimeout(stop,4000); } });
+    function spawn(){ var W=g.W,H=g.H; parts.push({x:Math.random()*W, y:k[2]>0?-6:k[2]<0?H+8:Math.random()*H,
+      v:(STILL?.15:.35)+Math.random()*.4, r:k[1]==='glow'?20+Math.random()*30:3+Math.random()*6, life:0, max:2600+Math.random()*1800, w:Math.random()*6}); }
+    function tick(n){ var dt=Math.min(50,n-last); last=n; var c=g.c; c.clearRect(0,0,g.W,g.H);
+      add+=dt; if(active&&add>(STILL?500:180)){ add=0; if(parts.length<26) spawn(); }
+      for(var i=parts.length-1;i>=0;i--){ var p=parts[i]; p.life+=dt; var t=p.life/p.max; if(t>=1){ parts.splice(i,1); continue; }
+        p.y+=(k[2]||-.2)*p.v*dt/16; p.x+=Math.sin(p.life/600+p.w)*.2;
+        var a=(t<.2?t/.2:1-(t-.2)/.8)*.8; c.fillStyle=c.strokeStyle='rgba('+k[0]+','+a+')';
+        if(k[1]==='bubble'){ c.lineWidth=1.5; c.beginPath(); c.arc(p.x,p.y,p.r+3,0,7); c.stroke(); }
+        else if(k[1]==='glow'){ var gr=c.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r); gr.addColorStop(0,'rgba('+k[0]+','+a*.6+')'); gr.addColorStop(1,'rgba('+k[0]+',0)'); c.fillStyle=gr; c.beginPath(); c.arc(p.x,p.y,p.r,0,7); c.fill(); }
+        else if(k[1]==='heart'){ c.font=(10+p.r*2)+'px sans-serif'; c.fillText('♥',p.x,p.y); }
+        else if(k[1]==='note'){ c.font=(10+p.r*2)+'px sans-serif'; c.fillText('♪',p.x,p.y); }
+        else if(k[1]==='spark'){ c.beginPath(); c.arc(p.x,p.y,p.r*.5,0,7); c.fill(); c.fillRect(p.x-p.r,p.y-.5,p.r*2,1); c.fillRect(p.x-.5,p.y-p.r,1,p.r*2); }
+        else { c.beginPath(); c.arc(p.x,p.y,p.r*.4,0,7); c.fill(); } }
+      if(active||parts.length) requestAnimationFrame(tick); else { run=false; c.clearRect(0,0,g.W,g.H); } }
+  });
+})();
+
+/* Try it here: three tiny toys that share one canvas. */
+(function(){
+  var cv=document.getElementById('toy'), hint=document.getElementById('toyhint'), g=fit(cv), mode='pop', run=false, last=0, held=null;
+  CalmSnd.add(document.querySelector('.snd2'));
+  addEventListener('resize',function(){ g=fit(cv); reset(); });
+  var HINT={pop:'Tap the bubbles to pop them.',sand:'Press and drag to pour sand. It piles up where you pour.',bloom:'Tap anywhere to plant a flower. Higher flowers sing higher notes.'};
+  var bub=[], rings=[], cols=[], grains=[], flowers=[];
+  function reset(){ bub=[]; rings=[]; grains=[]; flowers=[]; cols=new Array(Math.ceil(g.W/4)).fill(0); for(var i=0;i<7;i++) bub.push(newBub(Math.random()*g.H)); }
+  function newBub(y){ var r=16+Math.random()*22; return {x:30+Math.random()*(g.W-60),y:y==null?g.H+r:y,r:r,v:.5+Math.random()*.5,w:Math.random()*6,c:['25,195,177','91,140,255','255,61,154','255,194,61'][Math.floor(Math.random()*4)]}; }
+  reset();
+  document.querySelectorAll('.tabs [role=tab]').forEach(function(b){ b.addEventListener('click',function(){
+    document.querySelectorAll('.tabs [role=tab]').forEach(function(x){ x.setAttribute('aria-selected',x===b); });
+    mode=b.dataset.t; hint.textContent=HINT[mode]; reset(); go(); }); });
+  function at(e){ var r=cv.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top}; }
+  cv.addEventListener('pointerdown',function(e){ var p=at(e); cv.setPointerCapture(e.pointerId);
+    if(mode==='pop'){ for(var i=bub.length-1;i>=0;i--){ var b=bub[i]; if(Math.hypot(b.x-p.x,b.y-p.y)<b.r+10){ bub.splice(i,1);
+        rings.push({x:b.x,y:b.y,r:b.r,life:0,c:b.c}); CalmSnd.note(Math.floor((1-b.y/g.H)*6)); break; } } }
+    else if(mode==='sand'){ held=p; }
+    else { var h=g.H-p.y; flowers.push({x:p.x,h:Math.max(40,h),grow:0,c:['255,122,89','255,61,154','255,194,61','91,140,255'][flowers.length%4]});
+      if(flowers.length>24) flowers.shift(); CalmSnd.note(Math.floor(Math.min(.99,h/g.H)*6)); }
+    go(); });
+  cv.addEventListener('pointermove',function(e){ if(held) held=at(e); });
+  addEventListener('pointerup',function(){ held=null; });
+  function go(){ if(!run){ run=true; last=performance.now(); requestAnimationFrame(tick); } }
+  var seen=true; new IntersectionObserver(function(es){ seen=es[0].isIntersecting; if(seen) go(); }).observe(cv);
+  function tick(n){ var dt=Math.min(50,n-last); last=n; var c=g.c, W=g.W, H=g.H; c.clearRect(0,0,W,H);
+    var spd=STILL?.4:1;
+    if(mode==='pop'){
+      if(bub.length<12&&Math.random()<.05) bub.push(newBub());
+      for(var i=bub.length-1;i>=0;i--){ var b=bub[i]; b.y-=b.v*spd*dt/16; b.x+=Math.sin(n/900+b.w)*.25; if(b.y<-50){ bub.splice(i,1); continue; }
+        var gr=c.createRadialGradient(b.x-b.r*.35,b.y-b.r*.35,b.r*.1,b.x,b.y,b.r); gr.addColorStop(0,'rgba(255,255,255,.55)'); gr.addColorStop(.5,'rgba('+b.c+',.25)'); gr.addColorStop(1,'rgba('+b.c+',.05)');
+        c.fillStyle=gr; c.beginPath(); c.arc(b.x,b.y,b.r,0,7); c.fill(); c.strokeStyle='rgba('+b.c+',.7)'; c.lineWidth=1.5; c.stroke(); }
+      for(i=rings.length-1;i>=0;i--){ var q=rings[i]; q.life+=dt; var t=q.life/1400; if(t>=1){ rings.splice(i,1); continue; }
+        c.strokeStyle='rgba('+q.c+','+(.6*(1-t))+')'; c.lineWidth=2; c.beginPath(); c.arc(q.x,q.y,q.r+t*40,0,7); c.stroke(); } }
+    else if(mode==='sand'){
+      if(held){ for(var k=0;k<7;k++) grains.push({x:held.x+(Math.random()-.5)*14,y:held.y,v:0}); if(Math.random()<.03) CalmSnd.tone(180+Math.random()*60,.6,.02,'triangle'); }
+      for(i=grains.length-1;i>=0;i--){ var gn=grains[i]; gn.v=Math.min(6,gn.v+.15*dt/16); gn.y+=gn.v*dt/16;
+        var ci=Math.max(0,Math.min(cols.length-1,Math.floor(gn.x/4)));
+        if(gn.y>=H-cols[ci]){ /* settle into the lower neighbour, so the sand slumps into soft dunes */
+          var l=cols[ci-1]==null?1e9:cols[ci-1], r=cols[ci+1]==null?1e9:cols[ci+1];
+          if(l<cols[ci]-4&&l<=r) ci--; else if(r<cols[ci]-4) ci++;
+          if(cols[ci]<H*.8) cols[ci]+=2; grains.splice(i,1); } }
+      for(i=1;i<cols.length;i++){ var dd=cols[i]-cols[i-1]; if(Math.abs(dd)>2){ cols[i]-=dd*.25; cols[i-1]+=dd*.25; } }  /* let steep edges slump */
+      c.fillStyle='#e3b46a'; c.beginPath(); c.moveTo(0,H); for(i=0;i<cols.length;i++) c.lineTo(i*4,H-cols[i]); c.lineTo(W,H); c.fill();
+      c.fillStyle='#f2cf8f'; grains.forEach(function(gn){ c.fillRect(gn.x,gn.y,2,2); }); }
+    else {
+      c.fillStyle='rgba(95,211,106,.25)'; c.fillRect(0,H-6,W,6);
+      flowers.forEach(function(f){ f.grow=Math.min(1,f.grow+dt/(STILL?600:1600)); var e=1-Math.pow(1-f.grow,3), top=H-f.h*e, sw=Math.sin(n/1400+f.x)*4*e;
+        c.strokeStyle='rgba(95,211,106,.9)'; c.lineWidth=3; c.beginPath(); c.moveTo(f.x,H); c.quadraticCurveTo(f.x,H-f.h*e*.5,f.x+sw,top); c.stroke();
+        for(var p=0;p<6;p++){ var a=p/6*Math.PI*2+n/6000; c.fillStyle='rgba('+f.c+','+(.85*e)+')'; c.beginPath(); c.ellipse(f.x+sw+Math.cos(a)*10*e,top+Math.sin(a)*10*e,8*e,5*e,a,0,7); c.fill(); }
+        c.fillStyle='rgba(255,240,200,'+e+')'; c.beginPath(); c.arc(f.x+sw,top,5*e,0,7); c.fill(); }); }
+    if(seen) requestAnimationFrame(tick); else run=false; }
+  go();
+})();
+</script>
+<script>
+/* Inside the Wix embed a plain #play link cannot move the outer page, so scroll the section into view instead. */
+document.getElementById('startPlay').addEventListener('click',function(e){ e.preventDefault();
+  document.getElementById('play').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); });
+</script>
 </body>
 </html>
