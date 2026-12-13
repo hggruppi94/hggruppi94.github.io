@@ -5,26 +5,41 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Hayden Gruppi — Operations Automation</title>
 <meta name="description" content="I build custom tools that eliminate repetitive operational work for warehouses, 3PLs and logistics teams in Houston. Spreadsheets into software, reports into dashboards.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0a0f1a">
+<meta property="og:title" content="Hayden Gruppi — Operations Automation">
+<meta property="og:description" content="Custom tools that replace the spreadsheets, reports and paper audits your warehouse team repeats every week.">
+<meta property="og:type" content="website">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg:#0a0f1a; --bg-card:#111827; --bg-input:#0d1422; --text:#e2e8f0; --text-muted:#94a3b8;
     --accent:#3b82f6; --accent-glow:rgba(59,130,246,.15); --green:#22c55e; --orange:#f59e0b; --purple:#a855f7; --border:#1e293b;
+    --nav-bg:rgba(10,15,26,.9); --on-accent:#fff;
   }
+  /* Light theme: only used when the visitor picks it with the toggle. Accent and green are darkened so text keeps AA contrast on white. */
+  :root[data-theme="light"] {
+    --bg:#f8fafc; --bg-card:#ffffff; --bg-input:#eef2f7; --text:#0f172a; --text-muted:#475569;
+    --accent:#1d4ed8; --accent-glow:rgba(29,78,216,.1); --green:#15803d; --purple:#7e22ce; --border:#d8e0ea;
+    --nav-bg:rgba(248,250,252,.92);
+  }
+  :root[data-theme="light"] .demo .ba .o b { color:#b91c1c; }
   * { margin:0; padding:0; box-sizing:border-box; }
   html { scroll-behavior:smooth; }
+  section[id] { scroll-margin-top:56px; }
   body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); line-height:1.6; }
   a { color:var(--accent); }
 
-  nav { position:fixed; top:0; width:100%; background:rgba(10,15,26,.9); backdrop-filter:blur(12px); border-bottom:1px solid var(--border); z-index:100; padding:14px 0; }
+  nav { position:fixed; top:0; width:100%; background:var(--nav-bg); backdrop-filter:blur(12px); border-bottom:1px solid var(--border); z-index:100; padding:14px 0; }
   nav .container { max-width:1100px; margin:0 auto; padding:0 16px; display:flex; justify-content:space-between; align-items:center; gap:16px; }
   nav .logo { font-size:17px; font-weight:700; color:var(--text); text-decoration:none; white-space:nowrap; }
   nav .logo span { color:var(--accent); }
   nav .links { display:flex; gap:22px; align-items:center; }
   nav .links a { color:var(--text-muted); text-decoration:none; font-size:14px; font-weight:500; }
   nav .links a:hover { color:var(--accent); }
-  nav .links a.nav-cta { background:var(--accent); color:#fff; padding:7px 14px; border-radius:7px; font-weight:600; }
+  nav .links a.nav-cta { background:var(--accent); color:var(--on-accent); padding:7px 14px; border-radius:7px; font-weight:600; }
 
   section { max-width:1100px; margin:0 auto; padding:90px 16px 40px; }
   .section-header { text-align:center; margin-bottom:40px; }
@@ -38,7 +53,7 @@
   .hero p { font-size:18px; color:var(--text-muted); max-width:640px; margin:0 auto 30px; }
   .btns { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
   .btn { padding:13px 26px; border-radius:8px; font-size:15px; font-weight:700; text-decoration:none; transition:all .2s; display:inline-block; }
-  .btn-primary { background:var(--accent); color:#fff; }
+  .btn-primary { background:var(--accent); color:var(--on-accent); }
   .btn-primary:hover { opacity:.92; transform:translateY(-1px); }
   .btn-secondary { color:var(--text); border:1px solid var(--border); }
   .btn-secondary:hover { border-color:var(--accent); color:var(--accent); }
@@ -65,7 +80,7 @@
 
   .steps { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; counter-reset:s; }
   .step { position:relative; padding-top:52px; }
-  .step::before { counter-increment:s; content:counter(s); position:absolute; top:20px; left:24px; width:28px; height:28px; border-radius:50%; background:var(--accent); color:#fff; font-weight:800; font-size:14px; display:flex; align-items:center; justify-content:center; }
+  .step::before { counter-increment:s; content:counter(s); position:absolute; top:20px; left:24px; width:28px; height:28px; border-radius:50%; background:var(--accent); color:var(--on-accent); font-weight:800; font-size:14px; display:flex; align-items:center; justify-content:center; }
 
   .calc { display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:center; }
   .calc label { display:flex; flex-direction:column; gap:5px; font-size:13px; color:var(--text-muted); font-weight:500; margin-bottom:14px; }
@@ -102,6 +117,43 @@
   .final li::before { content:'✓ '; color:var(--green); font-weight:800; }
   .final .alt { margin-top:16px; font-size:13px; color:var(--text-muted); }
 
+
+  /* Polish: focus, hover, skip link, scroll progress, theme toggle, mobile menu, back to top, copy button */
+  a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:3px; border-radius:4px; }
+  .skip { position:absolute; left:12px; top:-60px; z-index:300; background:var(--accent); color:var(--on-accent); padding:10px 16px; border-radius:8px; font-weight:700; text-decoration:none; transition:top .15s; }
+  .skip:focus { top:10px; }
+  #progress { position:fixed; top:0; left:0; height:3px; width:0; background:linear-gradient(90deg,var(--accent),var(--purple)); z-index:200; pointer-events:none; }
+  .icon-btn { background:none; border:1px solid var(--border); color:var(--text); width:36px; height:36px; border-radius:8px; font-size:16px; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; transition:border-color .2s, color .2s; }
+  .icon-btn:hover { border-color:var(--accent); color:var(--accent); }
+  #menuBtn { display:none; }
+  .nav-tools { display:flex; gap:8px; align-items:center; order:3; }
+  .card:hover { border-color:rgba(59,130,246,.45); }
+  summary { transition:color .2s; } summary:hover { color:var(--accent); }
+  details[open] { border-color:rgba(59,130,246,.4); }
+  .btn:active { transform:translateY(0); }
+  #toTop { position:fixed; right:18px; bottom:18px; z-index:150; width:44px; height:44px; border-radius:50%; background:var(--accent); color:var(--on-accent); border:0; font-size:20px; cursor:pointer; box-shadow:0 6px 20px rgba(0,0,0,.35); opacity:0; visibility:hidden; transform:translateY(10px); transition:opacity .25s, transform .25s, visibility .25s; }
+  #toTop.show { opacity:1; visibility:visible; transform:none; }
+  .copy { margin-left:6px; background:none; border:1px solid var(--border); color:var(--text-muted); border-radius:6px; padding:2px 10px; font:inherit; font-size:12px; font-weight:600; cursor:pointer; vertical-align:middle; }
+  .copy:hover { border-color:var(--accent); color:var(--accent); }
+  .updated { margin-top:6px; font-size:12px; }
+  .calc input:invalid { border-color:#ef4444; }
+  @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } *, *::before, *::after { transition:none !important; } }
+
+  @media print {
+    :root, :root[data-theme="light"] { --bg:#fff; --bg-card:#fff; --bg-input:#f3f4f6; --text:#000; --text-muted:#333; --border:#bbb; --accent:#1d4ed8; --green:#166534; }
+    nav, #progress, #toTop, .skip, .btns, .pilot a, .copy, .nav-tools { display:none !important; }
+    body { background:#fff; color:#000; font-size:11pt; }
+    section { padding:16px 0 8px; break-inside:auto; }
+    .hero { padding-top:0; }
+    .card, details, .final, .result { break-inside:avoid; background:#fff; border:1px solid #bbb; }
+    .hero h1 .hl { -webkit-text-fill-color:currentColor; color:#1d4ed8; background:none; }
+    details > p { display:block; }
+    a { color:#000; text-decoration:none; }
+    a[href^="http"]::after, a[href^="mailto"]::after { content:" (" attr(href) ")"; font-size:9pt; color:#444; word-break:break-all; }
+    .demo .go[href^="demos"]::after { content:" (hggruppi94.github.io/" attr(href) ")"; font-size:9pt; color:#444; }
+    .nav-cta::after, .btn::after { content:none !important; }
+  }
+
   footer { text-align:center; padding:40px 16px; border-top:1px solid var(--border); margin-top:60px; color:var(--text-muted); font-size:13px; }
 
   @media (max-width:900px) {
@@ -109,8 +161,12 @@
     .calc, .about, .grid2 { grid-template-columns:1fr; }
   }
   @media (max-width:640px) {
-    nav .links a:not(.nav-cta) { display:none; }
-    nav .links a.nav-cta { font-size:12px; padding:7px 10px; white-space:nowrap; }
+    #menuBtn { display:inline-flex; }
+    nav .links { display:none; position:absolute; top:100%; left:0; right:0; flex-direction:column; align-items:stretch; gap:0; background:var(--bg); border-bottom:1px solid var(--border); padding:8px 16px 16px; }
+    nav .links.open { display:flex; }
+    nav .links a { padding:12px 4px; font-size:16px; border-bottom:1px solid var(--border); }
+    nav .links a.nav-cta { margin-top:12px; text-align:center; border:0; padding:12px 14px; font-size:15px; }
+    nav .container { position:relative; }
     nav .logo { font-size:15px; }
     .hero { padding-top:120px; }
     .hero h1 { font-size:34px; }
@@ -122,11 +178,17 @@
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
+<div id="progress" aria-hidden="true"></div>
 
-<nav>
+<nav aria-label="Main">
   <div class="container">
     <a class="logo" href="#">hayden<span>.automates</span></a>
-    <div class="links">
+    <div class="nav-tools">
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="Switch to light theme" title="Switch theme">☀</button>
+      <button class="icon-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">☰</button>
+    </div>
+    <div class="links" id="navLinks">
       <a href="#automate">Services</a>
       <a href="#demos">Demos</a>
       <a href="#pricing">Pricing</a>
@@ -136,6 +198,7 @@
   </div>
 </nav>
 
+<main id="main">
 <section class="hero">
   <div class="hero-badge">Operations automation · Houston, TX</div>
   <h1>Show me the process your team <span class="hl">hates doing.</span><br>I'll automate it.</h1>
@@ -295,11 +358,14 @@
     <div class="btns">
       <a class="btn btn-primary" href="mailto:haydengruppi@haydenautomates.com?subject=Automation%20review&body=Task%3A%20%0AHours%20per%20week%3A%20%0ATools%20used%3A%20%0ACompany%3A%20">Email me about a task</a>
     </div>
-    <p class="alt">Or write directly to <a href="mailto:haydengruppi@haydenautomates.com">haydengruppi@haydenautomates.com</a></p>
+    <p class="alt">Or write directly to <a href="mailto:haydengruppi@haydenautomates.com">haydengruppi@haydenautomates.com</a><button class="copy" type="button" data-copy="haydengruppi@haydenautomates.com">Copy</button></p>
   </div>
 </section>
+</main>
 
-<footer>© 2026 Hayden Gruppi · Operations automation for warehouses, 3PLs and logistics teams · Houston, TX</footer>
+<footer>© 2026 Hayden Gruppi · Operations automation for warehouses, 3PLs and logistics teams · Houston, TX<div class="updated">Last updated December 2026</div></footer>
+
+<button id="toTop" type="button" aria-label="Back to top" title="Back to top">↑</button>
 
 <script>
   const money = n => '$' + Math.round(n).toLocaleString();
@@ -314,6 +380,44 @@
   }
   document.querySelectorAll('.calc input').forEach(i => i.addEventListener('input', calc));
   calc();
+
+  // Theme toggle: remembers the visitor's pick; with no pick the site stays dark, as designed.
+  const root = document.documentElement, themeBtn = document.getElementById('themeBtn');
+  function paintTheme() {
+    const light = root.dataset.theme === 'light';
+    themeBtn.textContent = light ? '☾' : '☀';
+    themeBtn.setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme');
+    document.querySelector('meta[name=theme-color]').content = light ? '#f8fafc' : '#0a0f1a';
+  }
+  themeBtn.addEventListener('click', () => {
+    root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+    try { localStorage.setItem('theme', root.dataset.theme); } catch (e) {}
+    paintTheme();
+  });
+  paintTheme();
+
+  // Mobile menu: closes on link tap and on Escape.
+  const menuBtn = document.getElementById('menuBtn'), navLinks = document.getElementById('navLinks');
+  function setMenu(open) { navLinks.classList.toggle('open', open); menuBtn.setAttribute('aria-expanded', open); menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu'); menuBtn.textContent = open ? '✕' : '☰'; }
+  menuBtn.addEventListener('click', () => setMenu(!navLinks.classList.contains('open')));
+  navLinks.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
+
+  // Scroll progress bar and back-to-top button share one passive scroll listener.
+  const bar = document.getElementById('progress'), toTop = document.getElementById('toTop');
+  function onScroll() {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    bar.style.width = (max > 0 ? Math.min(100, scrollY / max * 100) : 0) + '%';
+    toTop.classList.toggle('show', scrollY > 600);
+  }
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  toTop.addEventListener('click', () => scrollTo({ top: 0 }));
+
+  // Copy buttons: fall back to selecting nothing quietly if the clipboard is blocked.
+  document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = 'Copied ✓'; } catch (e) { b.textContent = 'Press Ctrl+C'; }
+    setTimeout(() => b.textContent = 'Copy', 1800);
+  }));
 </script>
 </body>
 </html>
